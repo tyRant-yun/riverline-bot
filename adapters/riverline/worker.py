@@ -25,7 +25,10 @@ PHASES=['preflop','flop','turn','river']
 instances={}
 
 def validate(r):
-    if not isinstance(r,dict) or set(r)!=KEYS or r['contract']!='riverline-bot/1':
+    if not isinstance(r,dict) or r.get('contract') not in ('riverline-bot/1','riverline-bot/2'):
+        raise ValueError('unsupported request contract')
+    expected=KEYS|{'startingStacks'} if r['contract']=='riverline-bot/2' else KEYS
+    if set(r)!=expected:
         raise ValueError('strict request fields differ')
     for k in ['revision','sequence','actor','dealerSeat','street','pot','smallBlind','bigBlind','handIndex','budgetMs','originPlayers']:
         if type(r[k]) is not int or r[k]<0:raise ValueError('invalid integer '+k)
@@ -39,6 +42,12 @@ def validate(r):
     if len(r['ownCards'])!=2 or len(r['board'])!=[0,3,4,5][r['street']] or len(set(cards))!=len(cards) or any(c not in DECK for c in cards):raise ValueError('invalid visible cards')
     for k in ['stacks','bets']:
         if len(r[k])!=2 or any(type(v)is not int or not 0<=v<=1000000 for v in r[k]):raise ValueError('invalid public amounts')
+    if r['contract']=='riverline-bot/2':
+        starts=r['startingStacks']
+        if not isinstance(starts,list) or len(starts)!=2 or any(type(v)is not int or not 0<v<=1000000 for v in starts):
+            raise ValueError('invalid starting stacks')
+        if sum(starts)!=sum(r['stacks'])+r['pot']:
+            raise ValueError('starting stacks do not match public chip ledger')
     if len(r['active'])!=2 or any(type(v)is not bool for v in r['active']):raise ValueError('invalid player state')
     if len(r['history'])>300 or not 1<=len(r['legal'])<=4:raise ValueError('invalid history/legal size')
     for e in r['history']:
@@ -64,7 +73,7 @@ def decide(r):
         runtime.reset(r['sessionId'],r['bigBlind'],2*r['budgetMs'])
         instances[key]=runtime
     runtime.timeout_ms=2*r['budgetMs']
-    runtime.set_hand_start_stacks(r['handIndex'],[10000,10000])
+    runtime.set_hand_start_stacks(r['handIndex'],r['startingStacks'] if r['contract']=='riverline-bot/2' else [10000,10000])
     history=[{'phase':'preflop','seat':r['dealerSeat'],'action':'post_small_blind','amount':50},
              {'phase':'preflop','seat':1-r['dealerSeat'],'action':'post_big_blind','amount':100}]
     history += [{'phase':PHASES[e['street']],'seat':e['actor'],'action':e['kind'],'amount':e.get('amount',0)} for e in r['history']]
@@ -85,7 +94,7 @@ def decide(r):
         'source':'hu-v2.2.2-experimental','action':output,'elapsedMs':trace['resource']['return_elapsed_ms'],
         'fallback':trace.get('fallback_reason')}
 
-print(json.dumps({'ready':True,'contract':'riverline-bot/1','source':'hu-v2.2.2-experimental'}),flush=True)
+print(json.dumps({'ready':True,'contract':'riverline-bot/2','source':'hu-v2.2.2-experimental'}),flush=True)
 while True:
     line=sys.stdin.readline(65538)
     if not line:break
