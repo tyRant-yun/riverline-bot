@@ -1,0 +1,17 @@
+{
+  "schema": "sixmax-checkdown-model/1",
+  "samples": 192,
+  "sharedLooseness": [
+    0.5,
+    1.5
+  ],
+  "cheapContinue": 0.8,
+  "expensiveContinue": 0.12,
+  "valueEquityMargin": 0.15,
+  "quality": "unverified-reference-assumptions",
+  "ranges": "uniform unknown hands",
+  "foldedCards": "joint uniform latent hands, not action-conditioned bunching",
+  "future": "current-price continue/fold then check-down; no further raises",
+  "license": "owner-controlled-not-published",
+  "strengthVerified": false
+}

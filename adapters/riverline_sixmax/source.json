@@ -1,0 +1,27 @@
+{
+  "schema": "sixmax-package/1",
+  "id": "sixmax-reference/0.2",
+  "version": "0.2.0",
+  "contract": "riverline-bot/2",
+  "strategyStatus": "experimental-hand-authored",
+  "strengthVerified": false,
+  "files": {
+    "sixmax_bot/__init__.py": "2ce896614b805ed9462ff7f350238d07aa1e7ca84e272704fd1554f28a6cfe1b",
+    "sixmax_bot/cards.py": "a8f8ac7f0087171e9c34e7ec99fa1dfa78a880408ab9e6514132a55dfcb2bcbb",
+    "sixmax_bot/context.py": "6684dffbeaad26b2bddf1df1224e92e4c83873bf5c591b96b89bf06e29aa26eb",
+    "sixmax_bot/contracts.py": "f421caadb42c3f11a399ce7ef1715b3f26d43e35c23942dc908008ac302c921a",
+    "sixmax_bot/data/model-v1.json": "ad07d1ca9431c0724b2784a00ef7d57268a75bb7d909b1475383462fa32cd4c7",
+    "sixmax_bot/data/reference-100bb-v1.json": "1a2a4611eff957258d2a4452589e00ce82f7c11dc60df9c72834c37f051e4e16",
+    "sixmax_bot/data/source-v1.json": "c240ee951514997a7e8cf7b62407fc10012662fe81b4ab97c942bd904c5e2b07",
+    "sixmax_bot/equity.py": "163b3479194c11f91eb0dff963233ca51b99de52acca8da5c0801376139a376d",
+    "sixmax_bot/postflop.py": "995c9d99867192047b23177bbaa64b2132d39f1cf10d7d5529819a8b7a82886c",
+    "sixmax_bot/preflop.py": "b0e66f37cfab7429ece3224ec8011118e727e40fa43fbc6094fff535c9d8720a",
+    "sixmax_bot/reference.py": "3b82ed7c69ac3c4848c96ecd8e72c7bd950bfd1634c124713a279625dd80f079",
+    "sixmax_bot/runtime.py": "1e11f3a33860441cbc2231754a860fcfbfe5697265167fbb198eac2b1df625c0"
+  },
+  "adapterFiles": {
+    "client.py": "411053706ec62a6ed6c59e1ed9c497ac9cab70a8e667c76680f0c39bffdcdc7c",
+    "integrity.py": "f2956390f187966150b1dd22cb2fb3dbcf23489c4405cc4ece04204e0257f4db",
+    "worker.py": "bd80b46d876851a2ee761c06e0cb23e5a9ef620fc8780625cdb7a2882bc31300"
+  }
+}

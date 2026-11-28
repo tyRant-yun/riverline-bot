@@ -1,6 +1,6 @@
 # Riverline Bot
 
-独立HU Bot开发仓库，当前策略基线为v2.2.2 final-r9。最近独立工程回归381通过、2项明确跳过；行动价值、整体强度和GTO未证明。[当前状态](docs/STATUS.md)
+独立Bot开发仓库，HU策略基线为v2.2.2 final-r9。HU历史独立工程回归381通过、2项明确跳过；行动价值、整体强度和GTO未证明。[当前状态](docs/STATUS.md)
 
 总产品：[poker_coach](https://github.com/tyRant-yun/poker_coach)；真实求解：[riverline-solver](https://github.com/tyRant-yun/riverline-solver)。本仓库保持私有，原创策略未自动指定开源许可证。
 
@@ -20,6 +20,15 @@ py -m venv .venv
 ```
 
 该入口接收有界JSONL，不连接比赛平台。更改策略需要新版本/指纹和对应集成验证，不能冒用旧v2.2.2标识。
+
+六人100BB独立参考候选已升级为 `sixmax-reference/0.2`，修复平分/价格错误并补充多人参考防守，[固定基础基线验收通过](docs/task-packs/sixmax-baseline-v02-2026-11-28.md)。整体强度未认证，产品选择入口仍待集成；旧0.1源码/制品保留。使用已有Python环境离线运行：
+
+```powershell
+.venv/Scripts/python.exe scripts/package-sixmax.py
+.venv/Scripts/python.exe -B -u adapters/riverline_sixmax/worker.py build/sixmax-core-v02
+```
+
+独立包不覆盖HU；协议、覆盖边界、测试命令与实际结果见[六人任务包](docs/task-packs/sixmax-bot-2026-11-28.md)。六人worker运行只用Python标准库，测试另需现有开发环境与产品PokerKit规则环境；不会自动安装或连接平台。
 
 ## 文档与目录
 

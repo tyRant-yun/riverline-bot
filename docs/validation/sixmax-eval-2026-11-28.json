@@ -1,0 +1,729 @@
+{
+  "schema": "sixmax-validation-receipt/1",
+  "date": "2026-11-28",
+  "conclusion": "strategy-quality-failed-in-declared-subgames; overall-strength-unverified",
+  "candidate": "sixmax-reference/0.1",
+  "candidateManifestSha256": "8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb",
+  "repositoryHead": "9cb792c5b61933142821540e8caa03329fe23a90",
+  "branch": "codex/sixmax-s01",
+  "workspaceDiff": true,
+  "python": "3.13.14",
+  "sources": {
+    "repository": "https://github.com/ishikota/PyPokerEngine",
+    "commit": "a52a048a15da276005eca4acae96fb6eeb4dc034",
+    "license": "MIT"
+  },
+  "codeSha256": {
+    "lab/sixmax/comparison-spec.json": "ad4b9d6da1df323e8deb8f1176a321946cb790cb341110ad0061ee540ae9701a",
+    "lab/sixmax/public_baselines.py": "4996ae8dd68f8f19fff40f87434742a813e546477376566c716d60128fe075e6",
+    "lab/sixmax/solver_audit.py": "735a5116f91e10ae329b613802ac21152b207d7def693523571a74062f7a7182",
+    "lab/sixmax/match_audit.py": "1f8f7f6c829b3f7bcc3ab644bb0f6f91da0a4717dd67694ebc2dc36108ab484d",
+    "lab/sixmax/rules_probe.py": "f638d90812c2ef994134b52057a4024a03b84fef684383f63cc94dee2da791af",
+    "references/pypokerengine-a52a048/source.json": "5df0ba14c147ed2826cdb355bb0f97ed898ea63162c682f062719c109c108347"
+  },
+  "solver": {
+    "scope": "river schema1; OOP check/half-pot bet, IP check-behind or fold/call; no raises",
+    "rangeStatus": "synthetic explicit stress cases, not inferred six-player conditional ranges",
+    "fullSixPlayerStrengthVerified": false,
+    "specSha256": "ad4b9d6da1df323e8deb8f1176a321946cb790cb341110ad0061ee540ae9701a",
+    "binarySha256": "782f66de109b6fd2ce1152d9e51d640007de380fdfd451d5c4825d81db4b7208",
+    "results": [
+      {
+        "caseId": "sixmax-river-polar-half",
+        "solverQuality": {
+          "oopValueChips": 133.3333333340647,
+          "oopDeviationChips": 0.001976665935302435,
+          "ipDeviationChips": 1.2334064678043433e-05,
+          "nashConvChips": 0.0019889999999804786,
+          "exploitabilityBb": 9.944999999902394e-06
+        },
+        "independentActionEvMaxErrorChips": 2.0000000006348273e-05,
+        "iterations": 34860,
+        "elapsedMs": 36,
+        "policies": {
+          "sixmax": {
+            "restrictedGame": {
+              "oopValueChips": 100.0,
+              "oopDeviationChips": 100.0,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 100.0,
+              "exploitabilityBb": 0.5
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "5c4c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0.0,
+                  0.005929999999978008
+                ],
+                "regretBb": 5.929999999978008e-05
+              },
+              {
+                "side": 0,
+                "combo": "AdAc",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  200.0,
+                  266.66469
+                ],
+                "regretBb": 0.6666469
+              },
+              {
+                "side": 1,
+                "combo": "8d8c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 5.549998974159184e-07
+              },
+              {
+                "side": 1,
+                "combo": "KhKd",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 5.549998974159184e-07
+              }
+            ]
+          },
+          "fish": {
+            "restrictedGame": {
+              "oopValueChips": 100.0,
+              "oopDeviationChips": 50.0,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 50.0,
+              "exploitabilityBb": 0.25
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "5c4c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0.0,
+                  0.005929999999978008
+                ],
+                "regretBb": 5.929999999978008e-05
+              },
+              {
+                "side": 0,
+                "combo": "AdAc",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  200.0,
+                  266.66469
+                ],
+                "regretBb": 0.6666469
+              },
+              {
+                "side": 1,
+                "combo": "8d8c",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 1,
+                "combo": "KhKd",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 0.0
+              }
+            ]
+          }
+        }
+      },
+      {
+        "caseId": "sixmax-river-set-half",
+        "solverQuality": {
+          "oopValueChips": 133.3333333340647,
+          "oopDeviationChips": 0.001976665935302435,
+          "ipDeviationChips": 1.2334064678043433e-05,
+          "nashConvChips": 0.0019889999999804786,
+          "exploitabilityBb": 9.944999999902394e-06
+        },
+        "independentActionEvMaxErrorChips": 2.0000000006348273e-05,
+        "iterations": 34860,
+        "elapsedMs": 35,
+        "policies": {
+          "sixmax": {
+            "restrictedGame": {
+              "oopValueChips": 100.0,
+              "oopDeviationChips": 100.0,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 100.0,
+              "exploitabilityBb": 0.5
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "5c4c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0.0,
+                  0.005929999999978008
+                ],
+                "regretBb": 5.929999999978008e-05
+              },
+              {
+                "side": 0,
+                "combo": "7s7d",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  200.0,
+                  266.66469
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 1,
+                "combo": "8d8c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 5.549998974159184e-07
+              },
+              {
+                "side": 1,
+                "combo": "KhKd",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 5.549998974159184e-07
+              }
+            ]
+          },
+          "fish": {
+            "restrictedGame": {
+              "oopValueChips": 100.0,
+              "oopDeviationChips": 50.0,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 50.0,
+              "exploitabilityBb": 0.25
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "5c4c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0.0,
+                  0.005929999999978008
+                ],
+                "regretBb": 5.929999999978008e-05
+              },
+              {
+                "side": 0,
+                "combo": "7s7d",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  200.0,
+                  266.66469
+                ],
+                "regretBb": 0.6666469
+              },
+              {
+                "side": 1,
+                "combo": "8d8c",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 1,
+                "combo": "KhKd",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  5.549998974159184e-05
+                ],
+                "regretBb": 0.0
+              }
+            ]
+          }
+        }
+      },
+      {
+        "caseId": "sixmax-river-blocker-half",
+        "solverQuality": {
+          "oopValueChips": 152.1739130537089,
+          "oopDeviationChips": 0.001631294117203197,
+          "ipDeviationChips": 0.00019087979583787273,
+          "nashConvChips": 0.0018221739130410697,
+          "exploitabilityBb": 9.110869565205348e-06
+        },
+        "independentActionEvMaxErrorChips": 9.999999974752427e-06,
+        "iterations": 9390,
+        "elapsedMs": 7,
+        "policies": {
+          "sixmax": {
+            "restrictedGame": {
+              "oopValueChips": 121.73913043478262,
+              "oopDeviationChips": 78.26086956521738,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 78.26086956521738,
+              "exploitabilityBb": 0.39130434782608686
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "5c4c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0.0,
+                  -0.0053599999999960355
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 0,
+                "combo": "AdAc",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  200.0,
+                  250.00268000000003
+                ],
+                "regretBb": 0.5000268000000002
+              },
+              {
+                "side": 1,
+                "combo": "AcKc",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  300.0
+                ],
+                "regretBb": 3.0
+              },
+              {
+                "side": 1,
+                "combo": "KhKd",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  -0.00047035788032565365
+                ],
+                "regretBb": 0.0
+              }
+            ]
+          },
+          "fish": {
+            "restrictedGame": {
+              "oopValueChips": 121.73913043478262,
+              "oopDeviationChips": 60.86956521739131,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 60.86956521739131,
+              "exploitabilityBb": 0.30434782608695654
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "5c4c",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0.0,
+                  -0.0053599999999960355
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 0,
+                "combo": "AdAc",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  200.0,
+                  250.00268000000003
+                ],
+                "regretBb": 0.5000268000000002
+              },
+              {
+                "side": 1,
+                "combo": "AcKc",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  300.0
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 1,
+                "combo": "KhKd",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  -0.00047035788032565365
+                ],
+                "regretBb": 4.703578803256536e-06
+              }
+            ]
+          }
+        }
+      },
+      {
+        "caseId": "sixmax-river-board-tie",
+        "solverQuality": {
+          "oopValueChips": 100.00000000000001,
+          "oopDeviationChips": 0.0,
+          "ipDeviationChips": 0.0,
+          "nashConvChips": 0.0,
+          "exploitabilityBb": 0.0
+        },
+        "independentActionEvMaxErrorChips": 1.4210854715202004e-14,
+        "iterations": 10,
+        "elapsedMs": 0,
+        "policies": {
+          "sixmax": {
+            "restrictedGame": {
+              "oopValueChips": 100.00000000000001,
+              "oopDeviationChips": 100.00000000000001,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 100.00000000000001,
+              "exploitabilityBb": 0.5000000000000001
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "2h2d",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  100.0,
+                  100.0
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 0,
+                "combo": "3h3d",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  100.00000000000001,
+                  100.00000000000001
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 1,
+                "combo": "4h4d",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  100.00000000000001
+                ],
+                "regretBb": 1.0000000000000002
+              },
+              {
+                "side": 1,
+                "combo": "5h5d",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  0,
+                  100.0
+                ],
+                "regretBb": 1.0
+              }
+            ]
+          },
+          "fish": {
+            "restrictedGame": {
+              "oopValueChips": 100.00000000000001,
+              "oopDeviationChips": 0.0,
+              "ipDeviationChips": 0.0,
+              "nashConvChips": 0.0,
+              "exploitabilityBb": 0.0
+            },
+            "nodes": [
+              {
+                "side": 0,
+                "combo": "2h2d",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  100.0,
+                  100.0
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 0,
+                "combo": "3h3d",
+                "chosenIndex": 0,
+                "actionEvChips": [
+                  100.00000000000001,
+                  100.00000000000001
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 1,
+                "combo": "4h4d",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  100.00000000000001
+                ],
+                "regretBb": 0.0
+              },
+              {
+                "side": 1,
+                "combo": "5h5d",
+                "chosenIndex": 1,
+                "actionEvChips": [
+                  0,
+                  100.0
+                ],
+                "regretBb": 0.0
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "match": {
+    "completeHands": 480,
+    "elapsedSeconds": 53.51884170000085,
+    "specSha256": "ad4b9d6da1df323e8deb8f1176a321946cb790cb341110ad0061ee540ae9701a",
+    "candidateManifestSha256": "8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb",
+    "publicSourceManifestSha256": "5df0ba14c147ed2826cdb355bb0f97ed898ea63162c682f062719c109c108347",
+    "sourceCommit": "a52a048a15da276005eca4acae96fb6eeb4dc034",
+    "metrics": {
+      "random": {
+        "decisions": 2686,
+        "fallbacks": {
+          "public_output_outside_legal_menu": 545
+        },
+        "over300ms": 0,
+        "maxElapsedMs": 0.17490000027464703
+      },
+      "fish": {
+        "decisions": 3161,
+        "fallbacks": {},
+        "over300ms": 0,
+        "maxElapsedMs": 0.07809999988239724
+      },
+      "sixmax": {
+        "decisions": 122,
+        "fallbacks": {
+          "unsupported_preflop_vs_reraise": 40,
+          "unsupported_preflop_limped": 38,
+          "unsupported_preflop_multiway": 7,
+          "unsupported_preflop_vs_open": 12
+        },
+        "over300ms": 0,
+        "maxElapsedMs": 0.20179999955871608
+      },
+      "honest": {
+        "decisions": 176,
+        "fallbacks": {},
+        "over300ms": 0,
+        "maxElapsedMs": 255.67380000029516
+      }
+    },
+    "strengthCertified": false,
+    "interpretation": "small exploratory example-opponent pilot only",
+    "comparisons": [
+      {
+        "baseline": "fish",
+        "pool": "mixed",
+        "pairedDeltaBb100": -1757.5,
+        "exploratory95IntervalBb100": [
+          -4538.116666666667,
+          699.5833333333334
+        ],
+        "seedDeltaBb100": {
+          "1701": 1127.4166666666667,
+          "2701": 1067.5,
+          "3701": -6802.666666666667,
+          "4701": -1802.75,
+          "5701": -2377
+        },
+        "positionDeltaBb100": {
+          "0": 5121.8,
+          "1": -5728.9,
+          "2": -9073.3,
+          "3": -3604.4,
+          "4": 5931.2,
+          "5": -3191.4
+        },
+        "dealBlocks": 10,
+        "independentSeeds": 5,
+        "strengthCertified": false
+      },
+      {
+        "baseline": "random",
+        "pool": "mixed",
+        "pairedDeltaBb100": 3432.7166666666667,
+        "exploratory95IntervalBb100": [
+          604.3208333333337,
+          5695.593333333332
+        ],
+        "seedDeltaBb100": {
+          "1701": 4137.583333333333,
+          "2701": 5818.916666666667,
+          "3701": -250.41666666666652,
+          "4701": 1964.833333333333,
+          "5701": 5492.666666666666
+        },
+        "positionDeltaBb100": {
+          "0": 5478.2,
+          "1": 3473.3,
+          "2": 4806.2,
+          "3": 5174,
+          "4": 4275.6,
+          "5": -2611
+        },
+        "dealBlocks": 10,
+        "independentSeeds": 5,
+        "strengthCertified": false
+      },
+      {
+        "baseline": "honest",
+        "pool": "mixed",
+        "pairedDeltaBb100": 549.0666666666667,
+        "exploratory95IntervalBb100": [
+          -2001.8833333333334,
+          2214.366666666667
+        ],
+        "seedDeltaBb100": {
+          "1701": 2633.8333333333335,
+          "2701": 1834.9166666666665,
+          "3701": -656.0833333333333,
+          "4701": -2317.3333333333335,
+          "5701": 1250.0
+        },
+        "positionDeltaBb100": {
+          "0": 1864.8,
+          "1": 1607.9,
+          "2": -1272.4,
+          "3": -26.1,
+          "4": 456.5,
+          "5": 663.7
+        },
+        "dealBlocks": 10,
+        "independentSeeds": 5,
+        "strengthCertified": false
+      },
+      {
+        "baseline": "fish",
+        "pool": "aggressive",
+        "pairedDeltaBb100": -4181.45,
+        "exploratory95IntervalBb100": [
+          -6894.433333333333,
+          -2023.71625
+        ],
+        "seedDeltaBb100": {
+          "1701": -2697.5,
+          "2701": -9182.75,
+          "3701": -2893.916666666667,
+          "4701": -1906.6666666666667,
+          "5701": -4226.416666666667
+        },
+        "positionDeltaBb100": {
+          "0": -4602.7,
+          "1": -6264.3,
+          "2": -4872.4,
+          "3": -8472.9,
+          "4": -2962.6,
+          "5": 2086.2
+        },
+        "dealBlocks": 10,
+        "independentSeeds": 5,
+        "strengthCertified": false
+      },
+      {
+        "baseline": "random",
+        "pool": "aggressive",
+        "pairedDeltaBb100": 196.23333333333335,
+        "exploratory95IntervalBb100": [
+          -1391.3166666666666,
+          1618.8333333333333
+        ],
+        "seedDeltaBb100": {
+          "1701": -217.0,
+          "2701": 1579.9166666666665,
+          "3701": 459.25,
+          "4701": 21.916666666666742,
+          "5701": -862.9166666666666
+        },
+        "positionDeltaBb100": {
+          "0": 1854.7,
+          "1": -1393,
+          "2": 3614.2,
+          "3": -1061.1,
+          "4": 95.5,
+          "5": -1932.9
+        },
+        "dealBlocks": 10,
+        "independentSeeds": 5,
+        "strengthCertified": false
+      },
+      {
+        "baseline": "honest",
+        "pool": "aggressive",
+        "pairedDeltaBb100": -2356.8333333333335,
+        "exploratory95IntervalBb100": [
+          -5254.841666666666,
+          642.1999999999999
+        ],
+        "seedDeltaBb100": {
+          "1701": -4244.666666666667,
+          "2701": -6321.25,
+          "3701": -1382.1666666666665,
+          "4701": -1219.5833333333335,
+          "5701": 1383.5
+        },
+        "positionDeltaBb100": {
+          "0": -3546.9,
+          "1": -2064,
+          "2": -4370.5,
+          "3": -1305.8,
+          "4": -2536.6,
+          "5": -317.2
+        },
+        "dealBlocks": 10,
+        "independentSeeds": 5,
+        "strengthCertified": false
+      }
+    ]
+  },
+  "artifactSha256": {
+    ".artifacts/sixmax-eval-20261128/solver-r1/summary.json": "afb9e51b4371e72eb4e1d06c63d561cc25f65107f40e90d38c024f5e4a734ce7",
+    ".artifacts/sixmax-eval-20261128/match-r1/summary.json": "e197c66eafe13fd0e565bd3641ebcf9a5cdb1a406c0c20c6b444b779c18b696a",
+    ".artifacts/sixmax-eval-20261128/match-r1/hands.json": "d25319ae626a1518f0405b0b988aafecfe41d435f7bd0096663ec2bf5aeb943e"
+  },
+  "checks": {
+    "evaluationUnitTests": "5 passed",
+    "ruff": "passed",
+    "strategyModified": false,
+    "fullSixPlayerSolverValidation": false,
+    "strongPublicOpponentComparison": false,
+    "localLinks": 34,
+    "candidatePackageFilesUnchanged": 10,
+    "frozenHuCoreHashesUnchanged": 5,
+    "archiveHashesUnchanged": 6,
+    "publicFilesMatchPinnedUpstreamGitBlobs": 9,
+    "codeAndArtifactHashes": "passed",
+    "gitDiffCheck": "passed",
+    "productWorktree": "clean",
+    "solverWorktree": "clean"
+  }
+}
