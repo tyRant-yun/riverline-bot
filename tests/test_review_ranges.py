@@ -90,7 +90,7 @@ def wire(packages, data):
 
 def assert_unavailable(result, reason=None):
     assert result["status"] == "unavailable", result
-    assert "weights" not in result and "candidateCount" not in result
+    assert not ({"weights", "candidateCount", "steps", "snapshots"} & result.keys())
     if reason:
         assert result["reason"] == reason, result
 
@@ -104,10 +104,17 @@ def test_no_observations_means_all_unknown_combos_not_a_selected_class_prior(pac
     source = json.loads((ROOT / "adapters/riverline/source.json").read_bytes())
     assert result["sourceHash"] == review.canonical_hash(source)
     assert len(result["sourceHash"]) == 64
-    dead = ["As", "Ad", "2c", "3d", "7h", "9s", "Jc"]
+    assert [s["kind"] for s in result["snapshots"]] == ["prior", "board"]
+    assert all(s["board"] == [] and s["street"] == 0 for s in result["snapshots"])
+    assert all(len(s["combos"]) == 1326 for s in result["snapshots"])
+    dead = ["2c", "3d", "7h", "9s", "Jc"]
     blocked = replay(packages, payload(dead=dead))
-    assert blocked["candidateCount"] == 990
+    assert blocked["candidateCount"] == 1081
     assert all(not (set((c[:2], c[2:])) & set(dead)) for c in blocked["weights"])
+    prior, final = blocked["snapshots"]
+    assert len(prior["combos"]) == 1326 and "2cAd" in prior["combos"]
+    assert final == {"kind": "board", "street": 3, "board": dead,
+                     "combos": list(blocked["weights"])}
     sixmax = replay(packages, payload(provider=review.SIXMAX_PROVIDER))
     assert sixmax["candidateCount"] == 1326
     assert sixmax["method"] == "uniform-prior-no-own-actions"
@@ -135,13 +142,13 @@ def test_hu_replay_matches_actual_runtime_legalization_at_four_depths(packages, 
     assert actual[0]["kind"] in {"call", "raise"}
     if actual[0]["kind"] == "raise":
         assert 200 <= actual[0]["amount"] <= depth * 100
-    data = payload([observation(request, actual[0])], dead=["2s", "3s"])
+    data = payload([observation(request, actual[0])], dead=["2s", "3s", "8s"])
     result = replay(packages, data)
     assert result["status"] == "available", result
-    assert 0 < result["candidateCount"] < 1225
+    assert 0 < result["candidateCount"] < 1176
     assert result["method"] == "deterministic-policy-replay"
     assert result["steps"] == [{"sequence": 0, "street": 0,
-                                "candidateCountBefore": 1225,
+                                "candidateCountBefore": 1176,
                                 "candidateCount": result["candidateCount"]}]
     for combo, action in zip(known, actual, strict=True):
         key = "".join(sorted(combo, key=review.DECK.index))
@@ -219,13 +226,16 @@ def test_future_known_cards_only_remove_candidates_never_enter_past_policy_conte
         return real(modules, candidate, deadline)
 
     monkeypatch.setattr(review, "hu_action", spy)
-    dead = {"2c", "7d", "9h", "Ts", "Qh", "As", "Ad"}
-    data["deadCards"] = list(dead)
+    dead = ["2c", "7d", "9h", "Ts", "Qh"]
+    data["deadCards"] = dead
     result = replay(packages, data)
     assert result["status"] == "available", result
     expected = {combo: 1 for combo in baseline["weights"]
-                if not ({combo[:2], combo[2:]} & dead)}
-    assert result["weights"] == expected and len(seen) == 990
+                if not ({combo[:2], combo[2:]} & set(dead))}
+    assert result["weights"] == expected and len(seen) == 1326
+    assert result["snapshots"][:-1] == baseline["snapshots"][:-1]
+    assert any(set((c[:2], c[2:])) & set(dead)
+               for c in result["snapshots"][1]["combos"])
     assert "ownCards" not in request  # no mutation of the caller's observation
 
 
@@ -244,6 +254,46 @@ def test_future_history_or_mixed_observation_identity_is_rejected(packages):
     assert_unavailable(replay(packages, payload([
         observation(first, {"kind": "call"}),
         observation(second, {"kind": "call"})])), "observation_identity_changed")
+
+
+@pytest.mark.parametrize("board,current", [
+    (["2c", "3d", "7h"], []),
+    (["2c", "3d", "7h"], ["3d", "2c", "7h", "9s"]),
+    (["2c", "3d", "7h"], ["2c", "3d", "8h", "9s", "Jc"]),
+])
+def test_historical_board_must_be_an_ordered_prefix_of_current_board(packages, board, current):
+    request = hu_request()
+    request.update(street=1, board=board)
+    assert_unavailable(replay(packages, payload([
+        observation(request, {"kind": "call"})], dead=current)),
+        "observation_board_not_current_prefix")
+
+
+@pytest.mark.parametrize("dead", [["As"], ["As", "Ad"], list(review.DECK), ["As"] * 3])
+def test_dead_cards_are_only_the_current_public_board(packages, dead):
+    assert_unavailable(replay(packages, payload(dead=dead)), "invalid_dead_cards")
+
+
+def legacy_weights(packages, data):
+    """Independent original replay: block the final board before all actions."""
+    provider = data["provider"]
+    candidates = list(combinations((c for c in review.DECK if c not in data["deadCards"]), 2))
+    rows = review.observations(data["observations"], provider, candidates[0])
+    package, source = review.verify_package(packages[provider], provider)
+    deadline = perf_counter() + 30
+    with review.policy_modules(package, source) as modules:
+        reference = modules.Reference() if provider == review.SIXMAX_PROVIDER else None
+        for request, observed, fallback in rows:
+            retained = []
+            for combo in candidates:
+                request["ownCards"] = list(combo)
+                actual = (review.hu_action(modules, request, deadline)
+                          if provider == review.HU_PROVIDER else
+                          review.sixmax_action(modules, reference, request, deadline))
+                if actual == (observed, fallback):
+                    retained.append(combo)
+            candidates = retained
+    return {"".join(c): 1 for c in candidates}
 
 
 def test_multiple_public_actions_filter_in_order_before_the_postflop_work(packages, monkeypatch):
@@ -276,24 +326,52 @@ def test_multiple_public_actions_filter_in_order_before_the_postflop_work(packag
         return real(modules, request, deadline)
 
     monkeypatch.setattr(review, "hu_action", spy)
-    result = replay(packages, payload([observation(first, chosen[0]),
-                                       observation(second, chosen[1])]))
+    current_board = second["board"] + ["9s", "Jc"]
+    data = payload([observation(first, chosen[0]), observation(second, chosen[1])],
+                   dead=current_board)
+    result = replay(packages, data)
     assert result["status"] == "available" and "AdAs" in result["weights"], result
     steps = result["steps"]
-    assert len(steps) == 2 and steps[0]["candidateCountBefore"] == 1176
-    assert steps[1]["candidateCountBefore"] == steps[0]["candidateCount"] < 1176
+    assert len(steps) == 2 and steps[0]["candidateCountBefore"] == 1081
+    assert steps[1]["candidateCountBefore"] == steps[0]["candidateCount"] < 1081
     assert steps[1]["candidateCount"] == result["candidateCount"]
     assert [seq for seq, _ in seen] == sorted(seq for seq, _ in seen)
-    assert sum(seq == 3 for seq, _ in seen) == steps[0]["candidateCount"]
+    snapshots = result["snapshots"]
+    assert [s["kind"] for s in snapshots] == ["prior", "action", "board", "action", "board"]
+    assert [s["street"] for s in snapshots] == [0, 0, 1, 1, 3]
+    assert [s.get("sequence") for s in snapshots] == [None, 0, 3, 3, None]
+    assert [s["board"] for s in snapshots] == [[], [], second["board"], second["board"],
+                                              current_board]
+    assert sum(seq == 0 for seq, _ in seen) == 1326
+    assert sum(seq == 3 for seq, _ in seen) == len(snapshots[2]["combos"])
+    for prior, current in zip(snapshots, snapshots[1:]):
+        assert set(current["combos"]) <= set(prior["combos"])
+        assert all(not (set((c[:2], c[2:])) & set(current["board"]))
+                   for c in current["combos"])
+    assert set(snapshots[2]["combos"]) == {
+        c for c in snapshots[1]["combos"] if not (set((c[:2], c[2:])) & set(second["board"]))}
+    assert set(snapshots[-1]["combos"]) == set(result["weights"])
+    assert any(set((c[:2], c[2:])) & set(current_board)
+               for c in snapshots[1]["combos"])
     # The later board excludes impossible hands but never enters preflop features.
     assert first["board"] == [] and "ownCards" not in first and "ownCards" not in second
+    monkeypatch.setattr(review, "hu_action", real)
+    assert result["weights"] == legacy_weights(packages, data)
 
 
 def test_zero_reach_is_not_replaced_with_a_uniform_range(packages):
     result = replay(packages, payload([
         observation(hu_request(), {"kind": "raise", "amount": 251})]))
     assert_unavailable(result, "zero_reach")
-    assert_unavailable(replay(packages, payload(dead=review.DECK)), "zero_reach")
+
+
+def test_final_board_zero_reach_never_returns_historical_snapshots(packages, monkeypatch):
+    def only_future_blocked(_modules, request, _deadline):
+        return {"kind": "call" if "2c" in request["ownCards"] else "fold"}, None
+
+    monkeypatch.setattr(review, "hu_action", only_future_blocked)
+    data = payload([observation(hu_request(), {"kind": "call"})], dead=["2c", "3d", "7h"])
+    assert_unavailable(replay(packages, data), "zero_reach")
 
 
 def test_mid_replay_error_and_deadline_never_publish_partial_weights(packages, monkeypatch):
@@ -345,6 +423,13 @@ def test_supervisor_kills_a_policy_process_that_never_returns(monkeypatch):
     assert process.returncode == -9 and process.calls == 2
 
 
+@pytest.mark.parametrize("seconds", [0, -1, 30.001, True, float("inf"), float("nan")])
+def test_replay_and_supervisor_enforce_the_same_30_second_budget(packages, seconds):
+    data = payload(seconds=seconds)
+    assert_unavailable(replay(packages, data), "invalid_max_seconds")
+    assert_unavailable(review.run_bounded(data), "invalid_max_seconds")
+
+
 def test_sixmax_rfi_full_unknown_deck_matches_actual_versioned_runtime(packages):
     request = sixmax_request()
     runtime = Runtime()
@@ -364,6 +449,12 @@ def test_sixmax_rfi_full_unknown_deck_matches_actual_versioned_runtime(packages)
 
 
 def test_sixmax_full_model_uses_global_deadline_and_unmodified_sample_budget(packages, monkeypatch):
+    first = sixmax_request()
+    first.update(actor=0, sequence=4, pot=550, stacks=[9950, 9900] + [9900] * 4,
+                 bets=[50] + [100] * 5,
+                 history=[{"actor": i, "kind": "call", "street": 0} for i in (2, 3, 4, 5)],
+                 legal=[{"kind": "fold"}, {"kind": "call", "amount": 50},
+                        {"kind": "raise", "min": 200, "max": 10000}])
     request = sixmax_request()
     request.update(actor=0, street=1, board=["2c", "3d", "7h"], sequence=6,
                    stacks=[9900] * 6, bets=[0] * 6, pot=600,
@@ -374,6 +465,10 @@ def test_sixmax_full_model_uses_global_deadline_and_unmodified_sample_budget(pac
     seen = []
 
     def spy(modules, reference, candidate, deadline):
+        if candidate["street"] == 0:
+            # Isolate the costly real postflop call behind one reached combo.
+            return {"kind": "call" if set(candidate["ownCards"]) == {"As", "Ad"}
+                    else "fold"}, None
         assert reference.model["samples"] == 192
         assert deadline - perf_counter() > 20  # never the live per-turn 490ms bound
         action, fallback = real(modules, reference, candidate, deadline)
@@ -382,8 +477,9 @@ def test_sixmax_full_model_uses_global_deadline_and_unmodified_sample_budget(pac
 
     monkeypatch.setattr(review, "sixmax_action", spy)
     result = replay(packages, payload([
+        observation(first, {"kind": "call"}, review.SIXMAX_PROVIDER),
         observation(request, {"kind": "raise", "amount": 300}, review.SIXMAX_PROVIDER)],
-        review.SIXMAX_PROVIDER, dead=[c for c in review.DECK if c not in ("As", "Ad")]))
+        review.SIXMAX_PROVIDER, dead=request["board"]))
     assert seen == [({"kind": "raise", "amount": 300}, None)]
     assert result["status"] == "available" and result["weights"] == {"AdAs": 1}, result
 

@@ -361,27 +361,54 @@ def replay(payload, hu_package=None, sixmax_package=None):
                 and payload.keys() <= {"provider", "deadCards", "observations", "maxSeconds"},
                 "invalid_review_request")
         require(provider in (HU_PROVIDER, SIXMAX_PROVIDER), "unsupported_provider")
-        dead = set(cards(payload["deadCards"], "invalid_dead_cards"))
+        current_board = cards(payload["deadCards"], "invalid_dead_cards")
+        require(len(current_board) in (0, 3, 4, 5), "invalid_dead_cards")
+        dead = set(current_board)
         raw_rows = payload["observations"]
         require(type(raw_rows) is list and len(raw_rows) <= 300, "invalid_observations")
-        # Known current/last public cards exclude impossible private hands, but
-        # remain outside every earlier strategy request and its RNG/context.
+        # deadCards is the complete ordered public board at the review cursor.
+        # Every historical observation must be a prefix of that same board.
         for row in raw_rows:
             require(type(row) is dict and type(row.get("request")) is dict, "invalid_observation")
-            dead.update(cards(row["request"].get("board"), "invalid_board"))
-        candidates = list(combinations((c for c in DECK if c not in dead), 2))
-        require(bool(candidates), "zero_reach")
-        rows = observations(raw_rows, provider, candidates[0])
+            board = cards(row["request"].get("board"), "invalid_board")
+            require(board == current_board[:len(board)], "observation_board_not_current_prefix")
+        # A validation placeholder is disjoint from every historical board. It
+        # never restricts the prior or reaches a policy call as a real hand.
+        placeholder = tuple(c for c in DECK if c not in dead)[:2]
+        rows = observations(raw_rows, provider, placeholder)
         check_deadline(deadline)
         package, source = verify_package(
             hu_package if provider == HU_PROVIDER else sixmax_package, provider)
         check_deadline(deadline)
         steps = []
+        candidates = list(combinations(DECK, 2))
+        snapshots = [{"kind": "prior", "street": 0, "board": [],
+                      "combos": ["".join(c) for c in candidates]}]
+        visible_board = []
+
+        def public_count(combos):
+            # Preserve the existing steps' final-board-conditioned counts, while
+            # snapshots retain hands containing cards not yet revealed then.
+            return sum(not (dead & set(combo)) for combo in combos)
+
+        def reveal(board, sequence=None):
+            nonlocal candidates, visible_board
+            check_deadline(deadline)
+            newly_visible = set(board[len(visible_board):])
+            candidates = [c for c in candidates if not (newly_visible & set(c))]
+            require(bool(candidates), "zero_reach")
+            visible_board = list(board)
+            snapshots.append({"kind": "board", "street": (0, 3, 4, 5).index(len(board)),
+                              "board": list(board), "combos": ["".join(c) for c in candidates],
+                              **({"sequence": sequence} if sequence is not None else {})})
+
         if rows:
             with policy_modules(package, source) as modules:
                 reference = modules.Reference() if provider == SIXMAX_PROVIDER else None
                 for request, observed, fallback in rows:
-                    before = len(candidates)
+                    if request["board"] != visible_board:
+                        reveal(request["board"], request["sequence"])
+                    before = public_count(candidates)
                     retained = []
                     for combo in candidates:
                         check_deadline(deadline)
@@ -399,10 +426,16 @@ def replay(payload, hu_package=None, sixmax_package=None):
                     candidates = retained
                     require(bool(candidates), "zero_reach")
                     steps.append({"sequence": request["sequence"], "street": request["street"],
-                                  "candidateCountBefore": before, "candidateCount": len(candidates)})
+                                  "candidateCountBefore": before,
+                                  "candidateCount": public_count(candidates)})
+                    snapshots.append({"kind": "action", "sequence": request["sequence"],
+                                      "street": request["street"], "board": list(visible_board),
+                                      "combos": ["".join(c) for c in candidates]})
+        reveal(current_board)
         check_deadline(deadline)
         return {"status": "available", "weights": {"".join(c): 1 for c in candidates},
-                "candidateCount": len(candidates), "steps": steps, "provider": provider,
+                "candidateCount": len(candidates), "steps": steps, "snapshots": snapshots,
+                "provider": provider,
                 "sourceHash": canonical_hash(source),
                 "method": "deterministic-policy-replay" if rows else "uniform-prior-no-own-actions"}
     except Unavailable as exc:
