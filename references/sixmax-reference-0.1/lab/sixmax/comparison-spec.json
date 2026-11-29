@@ -1,0 +1,41 @@
+{
+  "schema": "sixmax-evaluation/1",
+  "frozenBeforeRun": "2026-11-28",
+  "candidate": "sixmax-reference/0.1",
+  "candidateManifestSha256": "8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb",
+  "purpose": "bounded exploratory validation; no strategy tuning or six-player GTO claim",
+  "solver": {
+    "repositoryCommit": "2080e4864ff4e69fd1b22e77a505bfa70189b49f",
+    "upstreamCommit": "9d1509fe5077d019825f833eed04b16d342dfda1",
+    "binarySha256": "782f66de109b6fd2ce1152d9e51d640007de380fdfd451d5c4825d81db4b7208",
+    "model": "river schema1; OOP check/half-pot bet, IP check-behind or fold/call; no raises",
+    "rangeStatus": "synthetic explicit stress cases, not inferred six-player conditional ranges",
+    "limits": {"maxIterations": 100000, "targetExploitability": 0.001, "maxMemoryBytes": 67108864, "maxSeconds": 10},
+    "maxIndependentEvErrorChips": 0.001,
+    "maxIndependentNashConvChips": 0.02,
+    "cases": [
+      {"caseId":"sixmax-river-polar-half","board":["2c","3d","7h","9s","Jc"],"ranges":[{"AcAd":1,"5c4c":1},{"KhKd":1,"8c8d":1}]},
+      {"caseId":"sixmax-river-set-half","board":["2c","3d","7h","9s","Jc"],"ranges":[{"7s7d":1,"5c4c":1},{"KhKd":1,"8c8d":1}]},
+      {"caseId":"sixmax-river-blocker-half","board":["2c","3d","7h","9s","Jc"],"ranges":[{"AcAd":0.7,"5c4c":0.3},{"AcKc":0.5,"KhKd":1}]},
+      {"caseId":"sixmax-river-board-tie","board":["Tc","Jc","Qc","Kc","Ac"],"ranges":[{"2h2d":1,"3h3d":0.3},{"4h4d":1,"5h5d":0.8}]}
+    ]
+  },
+  "match": {
+    "seeds": [1701,2701,3701,4701,5701],
+    "dealsPerSeed": 2,
+    "heroCanonicalSeats": [0,1,2,3,4,5],
+    "policies": ["sixmax","fish","random","honest"],
+    "pools": {"mixed":["fish","random","fish","random","fish"],"aggressive":["random","random","random","random","random"]},
+    "startingChips": 10000,
+    "blinds": [50,100],
+    "rake": 0,
+    "ante": 0,
+    "maxActionsPerHand": 150,
+    "maxRunSeconds": 300,
+    "samplingUnit": "paired deal block containing all six Hero positions, nested within seed",
+    "bootstrapReplicates": 10000,
+    "bootstrapSeed": 98123,
+    "primaryMetric": "paired Hero chip payoff difference in bb/100 against each public policy on identical decks and frozen opponent pool",
+    "promotion": "none: exploratory pilot; no strong-opponent or population-strength certification"
+  }
+}

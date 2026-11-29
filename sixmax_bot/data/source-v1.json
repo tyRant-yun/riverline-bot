@@ -1,0 +1,31 @@
+{
+  "schema": "sixmax-sources/1",
+  "strengthVerified": false,
+  "sources": [
+    {
+      "id": "original-design-2026-11-28",
+      "kind": "original",
+      "author": "repository owner; implemented with Codex",
+      "locator": "docs/task-packs/sixmax-bot-2026-11-28.md",
+      "retrievedAt": "2026-11-28",
+      "licenseStatus": "owner-controlled-not-published",
+      "redistribution": "not-granted",
+      "verification": "engineering-only"
+    }
+  ],
+  "cardPrimitives": {
+    "origin": "submission/hu_bot/poker.py",
+    "sha256": "f7552b3e2120a9036a84971badaed35b09f2f4c18d5ce4899629996f12e2ea04",
+    "functions": [
+      "straight_high",
+      "evaluate",
+      "hand_class"
+    ],
+    "licenseStatus": "owner-controlled-not-published",
+    "excludes": [
+      "preflop_score",
+      "features",
+      "HU policy and ranges"
+    ]
+  }
+}

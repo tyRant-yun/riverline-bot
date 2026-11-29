@@ -1,0 +1,63 @@
+{
+  "repository": "https://github.com/ishikota/PyPokerEngine",
+  "commit": "a52a048a15da276005eca4acae96fb6eeb4dc034",
+  "retrievedAt": "2026-11-28",
+  "license": "MIT",
+  "usage": "offline policy comparison only; unmodified source; loader bridges SDK base class and legal menus",
+  "files": [
+    {
+      "path": "examples/players/fish_player.py",
+      "sha256": "455f3c7c7afecf2c1e466b8bc8c60b74a809f04cd40ba644134a3a4ed2f657ec",
+      "gitBlobSha1": "058f655e50ca872a756f9d794ed78232cdf98994",
+      "bytes": 1028
+    },
+    {
+      "path": "examples/players/honest_player.py",
+      "sha256": "1eb114966fb99822f27dcafff0590538271d6ad7a45fbfcdc1e34366cd708a80",
+      "gitBlobSha1": "678888e20f48dc3362fc8f3560038e5de8bc32e6",
+      "bytes": 1252
+    },
+    {
+      "path": "examples/players/random_player.py",
+      "sha256": "7d18224175fe590ae40fffc26dfc072c4763ba38c2ebf20d46dc61d1577be595",
+      "gitBlobSha1": "19bbb6fb3f20c94a9b395874316c149fd96dd87e",
+      "bytes": 1362
+    },
+    {
+      "path": "LICENSE.md",
+      "sha256": "2bf5fdb299f17836b772b266f6eb9d142c67d157c94da9bc365fbf30f5fcf5fe",
+      "gitBlobSha1": "e92a15abb0054445cf7b23adcde09f39f103c314",
+      "bytes": 1065
+    },
+    {
+      "path": "pypokerengine/engine/card.py",
+      "sha256": "6ae11a6889714b74db21ed901570edbd987d7e3f3a02a9b9e3f0f75afbfb3c50",
+      "gitBlobSha1": "e1a8b6598f941288aa4e586e00364c89490c988f",
+      "bytes": 1304
+    },
+    {
+      "path": "pypokerengine/engine/deck.py",
+      "sha256": "a6d49b05cb28286b3df048afce1996324a89c9089e48f24a6aaf9cd1ecc76f87",
+      "gitBlobSha1": "b84b0e7041717ca634bde5b38755610fa3cc9dd4",
+      "bytes": 1305
+    },
+    {
+      "path": "pypokerengine/engine/hand_evaluator.py",
+      "sha256": "3319d680015c6ba42568e275c36f7c4a9278431ed7d68b6ec7817f4771d68209",
+      "gitBlobSha1": "8da0955a47f1cb6d7b1312c23baab3993cf2adcb",
+      "bytes": 7794
+    },
+    {
+      "path": "pypokerengine/utils/card_utils.py",
+      "sha256": "51e23a5e7d34ba8481aa7ef06127a44a654a69a1b65425ff341a23eeb17e01e9",
+      "gitBlobSha1": "c758649f6e848b7652bb5844e84442994598e556",
+      "bytes": 2226
+    },
+    {
+      "path": "pypokerengine/engine/action_checker.py",
+      "sha256": "fa884825885f7f111df613bee6bb8852e89c95601d64401799a3e8092c0c3c90",
+      "gitBlobSha1": "5968464388fc41f71e63762e1fc484a40ed754ae",
+      "bytes": 3051
+    }
+  ]
+}

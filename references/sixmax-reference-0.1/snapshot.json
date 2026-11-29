@@ -1,0 +1,111 @@
+{
+  "version": "0.1.0",
+  "manifestSha256": "8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb",
+  "records": [
+    {
+      "sourcePath": "build/sixmax-core/manifest.json",
+      "snapshotPath": "package/manifest.json",
+      "sha256": "8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/cards.py",
+      "snapshotPath": "package/sixmax_bot/cards.py",
+      "sha256": "a8f8ac7f0087171e9c34e7ec99fa1dfa78a880408ab9e6514132a55dfcb2bcbb"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/context.py",
+      "snapshotPath": "package/sixmax_bot/context.py",
+      "sha256": "6684dffbeaad26b2bddf1df1224e92e4c83873bf5c591b96b89bf06e29aa26eb"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/contracts.py",
+      "snapshotPath": "package/sixmax_bot/contracts.py",
+      "sha256": "f421caadb42c3f11a399ce7ef1715b3f26d43e35c23942dc908008ac302c921a"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/postflop.py",
+      "snapshotPath": "package/sixmax_bot/postflop.py",
+      "sha256": "c6582fa72f5b2c679a6ea5acb437525aa6706b4c3cb1b0bca850d71d19521ca8"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/preflop.py",
+      "snapshotPath": "package/sixmax_bot/preflop.py",
+      "sha256": "d41b771b365e0d56e63e56117d358882f33ea866338ebc36ec4304618af72549"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/reference.py",
+      "snapshotPath": "package/sixmax_bot/reference.py",
+      "sha256": "d1b9500d26444e0716bbd8be1d519917c3ddd7d41cb50dc03961a1ccbb38b4fa"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/runtime.py",
+      "snapshotPath": "package/sixmax_bot/runtime.py",
+      "sha256": "f9806da2dbe12fbbe24c6790c3e118a79bf0389e9b119689358387080add5020"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/__init__.py",
+      "snapshotPath": "package/sixmax_bot/__init__.py",
+      "sha256": "9f3f474c16f24dd5f5c6608633b61d969d09aa6c796cbb5e2ffad75afe972c61"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/data/reference-100bb-v0.json",
+      "snapshotPath": "package/sixmax_bot/data/reference-100bb-v0.json",
+      "sha256": "77c8cfb6038d472cfac0de3f7cb32b984e30a4072de88dc2093f5f5beca5960f"
+    },
+    {
+      "sourcePath": "build/sixmax-core/sixmax_bot/data/source-v0.json",
+      "snapshotPath": "package/sixmax_bot/data/source-v0.json",
+      "sha256": "c240ee951514997a7e8cf7b62407fc10012662fe81b4ab97c942bd904c5e2b07"
+    },
+    {
+      "sourcePath": "adapters/riverline_sixmax/client.py",
+      "snapshotPath": "adapters/riverline_sixmax/client.py",
+      "sha256": "411053706ec62a6ed6c59e1ed9c497ac9cab70a8e667c76680f0c39bffdcdc7c"
+    },
+    {
+      "sourcePath": "adapters/riverline_sixmax/integrity.py",
+      "snapshotPath": "adapters/riverline_sixmax/integrity.py",
+      "sha256": "9332ec254193f340ae67397c987a679a65360368bff5e0bb20428ba7468b58ea"
+    },
+    {
+      "sourcePath": "adapters/riverline_sixmax/source.json",
+      "snapshotPath": "adapters/riverline_sixmax/source.json",
+      "sha256": "8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb"
+    },
+    {
+      "sourcePath": "adapters/riverline_sixmax/worker.py",
+      "snapshotPath": "adapters/riverline_sixmax/worker.py",
+      "sha256": "bd80b46d876851a2ee761c06e0cb23e5a9ef620fc8780625cdb7a2882bc31300"
+    },
+    {
+      "sourcePath": "lab/sixmax/comparison-spec.json",
+      "snapshotPath": "lab/sixmax/comparison-spec.json",
+      "sha256": "ad4b9d6da1df323e8deb8f1176a321946cb790cb341110ad0061ee540ae9701a"
+    },
+    {
+      "sourcePath": "lab/sixmax/match_audit.py",
+      "snapshotPath": "lab/sixmax/match_audit.py",
+      "sha256": "1f8f7f6c829b3f7bcc3ab644bb0f6f91da0a4717dd67694ebc2dc36108ab484d"
+    },
+    {
+      "sourcePath": "lab/sixmax/public_baselines.py",
+      "snapshotPath": "lab/sixmax/public_baselines.py",
+      "sha256": "4996ae8dd68f8f19fff40f87434742a813e546477376566c716d60128fe075e6"
+    },
+    {
+      "sourcePath": "lab/sixmax/rules_probe.py",
+      "snapshotPath": "lab/sixmax/rules_probe.py",
+      "sha256": "f638d90812c2ef994134b52057a4024a03b84fef684383f63cc94dee2da791af"
+    },
+    {
+      "sourcePath": "lab/sixmax/solver_audit.py",
+      "snapshotPath": "lab/sixmax/solver_audit.py",
+      "sha256": "735a5116f91e10ae329b613802ac21152b207d7def693523571a74062f7a7182"
+    },
+    {
+      "sourcePath": "lab/sixmax/__init__.py",
+      "snapshotPath": "lab/sixmax/__init__.py",
+      "sha256": "cb1202ee1b70c7f75ef04a568ff14605eaa7ad646b218edd750e5954c9d08284"
+    }
+  ]
+}
