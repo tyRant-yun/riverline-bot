@@ -1,0 +1,32 @@
+{
+  "schema": "riverline-hu-baseline/1",
+  "productRoot": "E:/poker_coach",
+  "productCommit": "ed6f233ea9294ba4513dfe10933058a919566f8b",
+  "productArtifactHashes": {
+    "engines/rules/helper.py": "f1c3edd166eb87733058aa649570dc99e48adf642686df272e7bd0e9e6bc6d84",
+    "engines/bot/worker.py": "a242d4b960609ff68ef49ed7a9220f9d332cef571d7962c25d424ab688163661",
+    "runtime/bots/registry.ts": "c94a9789007c7846c2824dca661d8049de771ca9adef879eacfd3a776f548fc7",
+    "contracts/bot.ts": "620e2377641995b503be2101cdd2e69e1816c6bfc0de2dfc1a77c2a3d27e7332",
+    "runtime/store.ts": "3b112fe44001b977e056f16076f41d651a548fa3c732301915f253f8088cab6a",
+    "package-lock.json": "602076f4b0ff71465464cccad5d7c237e7318dbd8b6e46d9a70fcea6e5022d7c"
+  },
+  "dataRoot": ".data/reference-candidates/pio-pack3-20261130",
+  "outputRoot": ".data/reference-candidates/pio-pack3-20261130/bot-development-plan-v1/runs",
+  "coreHashes": {
+    "hu_bot/__init__.py": "c9288bec7aa8b82815063377875054a8f5f7763410f06ad2e9cad399a6bc80e4",
+    "hu_bot/poker.py": "f7552b3e2120a9036a84971badaed35b09f2f4c18d5ce4899629996f12e2ea04",
+    "hu_bot/v2_contracts.py": "0d332b538df482610b4683c799c6c6a4fc3bfa3888ec10c423309d3fb370bbcf",
+    "hu_bot/v2_policy.py": "b4a03e788a33b3e234513ddfa30eb87ea0e194979f68e40b058236da21043bac",
+    "hu_bot/v2_runtime.py": "1d09cf36483c2e33a831099fbc585edab7b62836fd29640b605f3b824f3957c2"
+  },
+  "inputHashes": {
+    ".data/reference-candidates/pio-pack3-20261130/audit-bot-comparison-v1/node-comparison.json": "8391e49b306e3328af03e775ebf1475ba3546c9e0e5308a297f64c481205ee79",
+    ".data/reference-candidates/pio-pack3-20261130/audit-bot-comparison-v1/worker-parity.json": "6e20a202a1141b4c6fc280f94f6d73b568e4e905b06d9ed1f03dba23df6234d8",
+    ".data/reference-candidates/pio-pack3-20261130/audit-bot-comparison-v1/verification.json": "4e682b00b9199dd85ff046a0e900945961b60b8a544fe9617d9ad1c81ab6345e",
+    ".data/reference-candidates/pio-pack3-20261130/audit-bot-comparison-v1/audit-receipt.json": "52f2e428c95905b3f602c5b0623096c63e1db3a6f10e905093b654da85445cfb",
+    ".data/reference-candidates/pio-pack3-20261130/export-research-v1/export-receipt.json": "8ee0950d5e7c444e0f0bc6209a088e08201739fd34076773d64d790c26502883"
+  },
+  "smokeSeeds": [120101, 120103, 120107, 120109],
+  "decksPerSeed": 2,
+  "purpose": "synthetic B01 engineering smoke only; no Pio admission or strength evidence"
+}
