@@ -1,0 +1,10 @@
+{
+  "schema": "riverline-hu-prices/1",
+  "baselineSpec": "baseline.json",
+  "baselineSpecSha256": "a86498a6bf53a066833a2883881c442b07758229107489305d24de944f9652f8",
+  "openTo": [199, 200, 201, 224, 225, 226, 249, 250, 251, 259, 260, 261, 299, 300, 301],
+  "threeBetTo": [599, 600, 601, 699, 700, 701, 749, 750, 751, 799, 800, 801, 899, 900, 901, 999, 1000, 1001, 1049, 1050, 1051, 1099, 1100, 1101],
+  "fourBetTo": [1648, 1649, 1650, 1651, 1652],
+  "limpIsoTo": [250, 300, 400, 500, 600],
+  "purpose": "B02a read-only synthetic 100BB/no-ante price coverage; source chips BB10 converted to product BB100 only for provisional menus; no conditional frequency or EV comparison"
+}
