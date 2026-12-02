@@ -280,11 +280,15 @@ class Blueprint:
     def public_prefix(self, path):
         node = self.nodes.get(path_key(path))
         if node is None or node.factors is None or node.rows is None:
-            return {'status': 'unavailable', 'reason': 'off-tree' if node is None else 'unavailable-policy',
+            reason = ('off-tree' if node is None else node.unavailable
+                      if node.rows is None else 'unavailable-prefix-policy')
+            return {'status': 'unavailable', 'reason': reason,
                     'rangeOrigin': 'unavailable; frozen continuation requires Bot replay',
                     'actualCompleteBotRange': False}
         return {'status': 'candidate', 'blueprintId': self.id, 'blueprintSha256': self.file_sha,
                 'treeHash': self.tree_hash, 'actor': 'BB' if node.actor == 0 else 'SB',
+                'reachStatus': 'positive' if any(w > 0 and node.opponent_compatible[i] > 0
+                                                for i, w in enumerate(node.own_mass)) else 'zero-reach',
                 'rangeOrigin': 'source-blueprint-independent-factors', 'actualCompleteBotRange': False,
                 'classOrder': self.class_order, 'comboOrder': self.combo_order,
                 'rootToPrefixFactors': [list(w) for w in node.factors],

@@ -147,6 +147,7 @@ def test_known_zero_and_unavailable_are_explicit_frozen_fallbacks(tmp_path):
     runtime, _, _ = load_package(bundle['path'], bundle['manifestSha256'], allow_synthetic=True)
     try:
         assert runtime.decide(request())['fallback'] == 'zero-reach'
+        assert runtime.blueprint.public_prefix([])['reachStatus'] == 'zero-reach'
     finally:
         runtime.core.close()
 
@@ -158,6 +159,7 @@ def test_unavailable_policy_low_budget_and_postflop_switch_are_distinct(tmp_path
     runtime, _, _ = load_package(bundle['path'], bundle['manifestSha256'], allow_synthetic=True)
     try:
         assert runtime.decide(request())['fallback'] == 'unavailable:invalid-frequency'
+        assert runtime.blueprint.public_prefix([])['reason'] == 'invalid-frequency'
         low = request()
         low['budgetMs'] = 1
         reply = runtime.decide(low)
