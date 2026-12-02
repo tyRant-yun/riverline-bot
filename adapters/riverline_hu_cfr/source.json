@@ -1,0 +1,12 @@
+{
+  "id": "hu-cfr-reference/0.1",
+  "version": "0.1.0",
+  "requestContract": "riverline-bot/2",
+  "blueprintContract": "riverline-hu-blueprint/1",
+  "schemaSha256": "fe41b81d8b10b354956d98a32096ff63b8044b5f85899143700c573ba732ca3d",
+  "strategyStatus": "experimental-source-preflop-overlay",
+  "strengthVerified": false,
+  "postflopOrigin": "frozen-hu-v2.2.2-final-r9",
+  "requiresExactPackageManifestSha256": true,
+  "productionRejectsSynthetic": true
+}

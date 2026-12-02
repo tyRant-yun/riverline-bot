@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:riverline:hu-blueprint:1",
+  "title": "Portable HU preflop candidate blueprint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "id", "source", "rules", "treeHash", "classOrder", "comboOrder", "rootRanges", "nodes"],
+  "properties": {
+    "contract": {"const": "riverline-hu-blueprint/1"},
+    "id": {"type": "string", "minLength": 1, "maxLength": 120},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "label", "sha256", "formatProfile", "decoderRevision", "encodingHypothesis"],
+      "properties": {
+        "kind": {"enum": ["cfr-candidate", "synthetic-test"]},
+        "label": {"type": "string", "minLength": 1, "maxLength": 200},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "formatProfile": {"const": "fe7954d5-hu-micro/1"},
+        "decoderRevision": {"type": "string", "minLength": 1, "maxLength": 100},
+        "encodingHypothesis": {"const": "u16-le-action-major-div65535-last-residual"}
+      }
+    },
+    "rules": {
+      "type": "object", "additionalProperties": false,
+      "required": ["originPlayers", "effectiveStack", "smallBlind", "bigBlind", "ante", "rake", "amountUnit", "raiseSemantics"],
+      "properties": {
+        "originPlayers": {"const": 2},
+        "effectiveStack": {"const": 10000},
+        "smallBlind": {"const": 50},
+        "bigBlind": {"const": 100},
+        "ante": {"const": 0},
+        "rake": {"const": "zero-assumed"},
+        "amountUnit": {"const": "centibb"},
+        "raiseSemantics": {"const": "raise-to-current-street"}
+      }
+    },
+    "treeHash": {"$ref": "#/$defs/sha256"},
+    "classOrder": {
+      "type": "array", "minItems": 169, "maxItems": 169, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^(?:([2-9TJQKA])\\1|[2-9TJQKA]{2}[so])$"}
+    },
+    "comboOrder": {
+      "type": "array", "minItems": 1326, "maxItems": 1326, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[2-9TJQKA][cdhs][2-9TJQKA][cdhs]$"}
+    },
+    "rootRanges": {
+      "description": "Independent reach factors in BB/OOP, SB/IP order; all slots retained; never joint marginals.",
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {
+        "type": "array", "minItems": 1326, "maxItems": 1326,
+        "items": {"type": "number", "minimum": 0}
+      }
+    },
+    "nodes": {
+      "type": "array", "minItems": 1, "maxItems": 5000,
+      "items": {"$ref": "#/$defs/node"}
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["fold", "check", "call", "raise"]},
+        "raiseTo": {"type": "integer", "minimum": 1, "maximum": 10000}
+      },
+      "if": {"properties": {"kind": {"const": "raise"}}},
+      "then": {"required": ["raiseTo"]},
+      "else": {"not": {"required": ["raiseTo"]}}
+    },
+    "pathAction": {
+      "type": "object", "additionalProperties": false,
+      "required": ["actor", "kind"],
+      "properties": {
+        "actor": {"enum": ["BB", "SB"]},
+        "kind": {"enum": ["fold", "check", "call", "raise"]},
+        "raiseTo": {"type": "integer", "minimum": 1, "maximum": 10000}
+      },
+      "if": {"properties": {"kind": {"const": "raise"}}},
+      "then": {"required": ["raiseTo"]},
+      "else": {"not": {"required": ["raiseTo"]}}
+    },
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sourceOffset", "path", "actor", "actions", "policy"],
+      "properties": {
+        "sourceOffset": {"type": "integer", "minimum": 0, "maximum": 536870912},
+        "path": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/pathAction"}},
+        "actor": {"enum": ["BB", "SB"]},
+        "actions": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"$ref": "#/$defs/action"}},
+        "policy": {
+          "oneOf": [
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["status", "rows"],
+              "properties": {
+                "status": {"const": "candidate"},
+                "rows": {
+                  "description": "classOrder x actions; lengths and row sums additionally checked by producer and consumer.",
+                  "type": "array", "minItems": 169, "maxItems": 169,
+                  "items": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"type": "number", "minimum": 0, "maximum": 1}}
+                }
+              }
+            },
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["status", "reason"],
+              "properties": {
+                "status": {"const": "unavailable"},
+                "reason": {"enum": ["missing-strategy", "invalid-frequency", "unsupported-mapping", "unsupported-root-range"]}
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
