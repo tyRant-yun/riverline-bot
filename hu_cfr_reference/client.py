@@ -115,7 +115,12 @@ class Client:
         child, self.child = self.child, None
         if child is not None:
             if child.poll() is None:
-                child.kill()
+                if os.name == 'nt':
+                    subprocess.run(['taskkill', '/PID', str(child.pid), '/T', '/F'],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   creationflags=subprocess.CREATE_NO_WINDOW, check=False, timeout=3)
+                else:
+                    child.kill()
             child.wait(timeout=3)
             child.stdin.close()
             child.stdout.close()

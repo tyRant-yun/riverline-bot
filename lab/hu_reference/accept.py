@@ -157,7 +157,8 @@ def latency(rules, client, runtime):
               'P50ms': quantile(.5), 'P95ms': quantile(.95), 'P99ms': quantile(.99),
               'maxMs': max(timings), 'coldStartMs': client.cold_ms,
               'additionalBlueprintRssBytes': client.ready['metrics']['additionalBlueprintRssBytes'],
-              'workerMemory': working_set(client.child.pid), 'method': 'parent wall clock including JSONL roundtrip'}
+              'workerPid': client.ready['pid'], 'launcherPid': client.child.pid,
+              'workerMemory': working_set(client.ready['pid']), 'method': 'parent wall clock including JSONL roundtrip'}
     if (result['P99ms'] > 20 or result['maxMs'] > 100 or result['coldStartMs'] > 2000
             or result['additionalBlueprintRssBytes'] is None
             or result['additionalBlueprintRssBytes'] > 64 * 1024 * 1024):
@@ -165,7 +166,7 @@ def latency(rules, client, runtime):
     return result
 
 
-def run(bundle_file, window, product, output):
+def run(bundle_file, window, product, output, *, reuse=None):
     require_released(window)
     bundles = read(bundle_file)
     if bundles['schemaSha256'] != SCHEMA_SHA or len(bundles['scenarios']) != 2:
@@ -186,6 +187,11 @@ def run(bundle_file, window, product, output):
     started = perf_counter()
     rules = Rules(product)
     try:
+        previous = read(reuse) if reuse else None
+        if previous and (previous.get('status') != 'passed'
+                         or previous['handoffSha256'] != bundles['handoffSha256']
+                         or previous['rulesHelperSha256'] != receipt['rulesHelperSha256']):
+            raise ValueError('reuse_evidence_identity_mismatch')
         for bundle in bundles['scenarios']:
             runtime, _, _ = load_package(bundle['path'], bundle['manifestSha256'])
             client = Client(bundle['path'], bundle['manifestSha256'])
@@ -193,6 +199,32 @@ def run(bundle_file, window, product, output):
             scenario_index = len(receipt['scenarios'])
             receipt['scenarios'].append(row)
             try:
+                if previous:
+                    old = next(s for s in previous['scenarios'] if s['id'] == row['id'])
+                    old_manifest_bytes = (Path(old['package']['path']) / 'manifest.json').read_bytes()
+                    if sha(old_manifest_bytes) != old['package']['manifestSha256']:
+                        raise ValueError('prior_manifest_identity_changed')
+                    old_manifest = strict_json(old_manifest_bytes)
+                    current_manifest = read(Path(bundle['path']) / 'manifest.json')
+                    required = ['blueprint.json', 'schema.json'] + [
+                        'hu_cfr_reference/' + name for name in ('blueprint.py', 'runtime.py', 'contracts.py', 'frozen.py')]
+                    required += ['core/' + name for name in FILES]
+                    if any(old_manifest['files'][name] != current_manifest['files'][name] for name in required):
+                        raise ValueError('changed_policy_or_data_invalidates_reuse')
+                    row.update({key: old[key] for key in ('coverage', 'mixing', 'completeHands',
+                                                        'wholeHandOrigins', 'expectedWholeHandFallbacks')})
+                    row['reusedEvidence'] = {'path': str(Path(reuse).resolve()),
+                                             'sha256': sha(Path(reuse).read_bytes()),
+                                             'scope': 'unchanged policy/data/core and rules; latency and process cleanup rechecked'}
+                    row['latency'] = latency(rules, client, runtime)
+                    repeat = node_request(rules, runtime.blueprint.nodes[()], 1, hand_key='B1-restart')
+                    before = client.decide(repeat)['action']
+                    client.close()
+                    client.start()
+                    if client.decide(repeat)['action'] != before:
+                        raise ValueError('restart_changed_decision')
+                    row.update(restartReplay='passed', status='passed')
+                    continue
                 print(json.dumps({'phase': 'coverage', 'scenario': row['id']}), flush=True)
                 row['coverage'] = coverage(rules, client, runtime)
                 print(json.dumps({'phase': 'mixing', 'scenario': row['id']}), flush=True)
@@ -238,8 +270,10 @@ def main():
     parser.add_argument('--window', type=Path, required=True)
     parser.add_argument('--product', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--reuse-unchanged-evidence', type=Path)
     args = parser.parse_args()
-    result = run(args.bundles, args.window, args.product, args.output)
+    result = run(args.bundles, args.window, args.product, args.output,
+                 reuse=args.reuse_unchanged_evidence)
     print(json.dumps({'status': result['status'], 'output': str(args.output)}))
     raise SystemExit(0 if result['status'] == 'passed' else 1)
 

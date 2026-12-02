@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -31,6 +32,7 @@ from hu_cfr_reference.package import load_package
 
 runtime, manifest, metrics = load_package(root, args.manifest_sha256, allow_synthetic=args.test_synthetic)
 print(json.dumps({'ready': True, 'contract': 'riverline-bot/2', 'source': PROVIDER,
+                  'pid': os.getpid(),
                   'scenarioId': runtime.blueprint.id, 'treeHash': runtime.blueprint.tree_hash,
                   'sourceSha256': runtime.blueprint.source['sha256'],
                   'blueprintSha256': runtime.blueprint.file_sha, 'testOnly': runtime.blueprint.synthetic,
