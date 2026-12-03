@@ -88,6 +88,10 @@ def play_variant(rules, arm_client, opponent, hero, deck, dealer, hand_key, seed
         legal_action(reply['action'], r)
         if reply.get('policy', {}).get('origin') == 'legal-safe' or reply.get('policy', {}).get('coreFallback'):
             raise ValueError('unexpected_runtime_fault')
+        if reply.get('fallback') and not (reply['fallback'] in ('off-tree', 'zero-reach', 'postflop-frozen-core',
+                                                               'unavailable-prefix-policy')
+                or reply['fallback'].startswith('unavailable:')):
+            raise ValueError('unexpected_policy_fallback')
         counter = own if view['actor'] == hero else other
         counter['allDecisions'] += 1
         counter['preflopDecisions'] += r['street'] == 0
@@ -95,6 +99,10 @@ def play_variant(rules, arm_client, opponent, hero, deck, dealer, hand_key, seed
         if reply.get('fallback'):
             counter['fallback:' + reply['fallback']] += 1
         guard = reply.get('guard')
+        if guard:
+            counter['guard:' + guard['status']] += 1
+            if guard['status'] in ('deadline', 'incomplete', 'base-fault') or guard['status'].startswith('error:'):
+                raise ValueError('guard_proof_runtime_fault')
         if guard and guard.get('triggered'):
             counter['guardTriggers'] += 1
             counter['guardLowerBoundsCentibb'] += guard['lowerBoundCentibb']
