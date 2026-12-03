@@ -37,7 +37,7 @@ def validate(r):
     if not isinstance(r['playerId'],str) or not 1<=len(r['playerId'])<=100 or not isinstance(r['seed'],str) or not 1<=len(r['seed'])<=128:raise ValueError('invalid identity/seed')
     if r['sequence']>300 or r['handIndex']<1 or r['pot']>1000000:raise ValueError('invalid sequence/amount')
     if r['originPlayers']!=2 or r['actor'] not in (0,1) or r['dealerSeat'] not in (0,1):raise ValueError('only native HU supported')
-    if r['bigBlind']!=100 or r['smallBlind']!=50 or not 1<=r['budgetMs']<=1000 or not 0<=r['street']<=3:raise ValueError('rules/budget unsupported')
+    if not 2<=r['bigBlind']<=20000 or 2*r['smallBlind']!=r['bigBlind'] or (r['contract']=='riverline-bot/1' and r['bigBlind']!=100) or not 1<=r['budgetMs']<=1000 or not 0<=r['street']<=3:raise ValueError('rules/budget unsupported')
     cards=r['ownCards']+r['board']
     if len(r['ownCards'])!=2 or len(r['board'])!=[0,3,4,5][r['street']] or len(set(cards))!=len(cards) or any(c not in DECK for c in cards):raise ValueError('invalid visible cards')
     for k in ['stacks','bets']:
@@ -63,7 +63,7 @@ def validate(r):
 
 def decide(r):
     validate(r)
-    key=(r['sessionId'],r['playerId'])
+    key=(r['sessionId'],r['playerId'],r['bigBlind'])
     runtime=instances.get(key)
     if runtime is None:
         if len(instances)>=12:
@@ -74,8 +74,9 @@ def decide(r):
         instances[key]=runtime
     runtime.timeout_ms=2*r['budgetMs']
     runtime.set_hand_start_stacks(r['handIndex'],r['startingStacks'] if r['contract']=='riverline-bot/2' else [10000,10000])
-    history=[{'phase':'preflop','seat':r['dealerSeat'],'action':'post_small_blind','amount':50},
-             {'phase':'preflop','seat':1-r['dealerSeat'],'action':'post_big_blind','amount':100}]
+    starts=r.get('startingStacks',[10000,10000])
+    history=[{'phase':'preflop','seat':r['dealerSeat'],'action':'post_small_blind','amount':min(r['smallBlind'],starts[r['dealerSeat']])},
+             {'phase':'preflop','seat':1-r['dealerSeat'],'action':'post_big_blind','amount':min(r['bigBlind'],starts[1-r['dealerSeat']])}]
     history += [{'phase':PHASES[e['street']],'seat':e['actor'],'action':e['kind'],'amount':e.get('amount',0)} for e in r['history']]
     actor=r['actor']
     call=next((e for e in r['legal']if e['kind']=='call'),None)
