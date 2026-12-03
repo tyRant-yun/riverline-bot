@@ -13,3 +13,5 @@
 验收入口 `python -B -m lab.hu_strength_b3.accept_guard --bundle ABS --oracle ABS --window ABS --product ABS --output ABS`。`--light` 只做独立 oracle/SHA 与本地动作/概率检查，不证明 worker、资源或强度门通过。正式门及配对实验只在独立 Q1 compute-window released 后运行，结果保存在产品本线隔离目录，不进入发行或组件锁。
 
 本地数学修复与整体强度分别验收。强制合法反例不是自然对局样本；若固定 pilot 没有自然触发，不声称测得总体收益改善。0.2 保持 `strengthVerified=false`，产品集成由主负责人单独执行。
+
+2026-12-03 本轮唯一验收记录位于产品工作区 `E:/poker_coach/docs/task-packs/hu-bot-b3-execution-2026-12-03.md`，原始注册/制品/结果在其同名隔离数据目录。B3A/B3B 固定样本已结束，不覆盖原输出再跑；后续重新实验须另立计划/seed/目录。
