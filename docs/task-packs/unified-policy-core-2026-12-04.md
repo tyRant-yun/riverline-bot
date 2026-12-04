@@ -1,0 +1,31 @@
+# 统一策略公共核心：源交付与验收
+
+2026-12-04。本增量实现独立、无外部依赖的 TypeScript 固定表核心。产品主线任务包为 `poker_coach/docs/task-packs/unified-policy-core-2026-12-04.md`；旧五文件核心、旧 provider、产品合同及源策略频率均未修改。仅本地提交，不推送或发布。
+
+## 接口
+
+入口 `policy_core/index.ts` 导出 `PolicyEngine`、`FixedTablePolicyEngine`（`fixed-table/1`）、`PolicyRegistry`，以及 `PolicyContext`（别名 `Context`）、`Position`、`PolicyAction`、`PolicyRow`、`PolicyNode`、`PolicyPack`、`PolicySource`、`SourceIdentity`、`RangeOptions`、`RangeResult`、`LegalAction`、`ActionFrequency`、`DistributionResult`、`DecisionResult`、`ComparisonResult`。
+
+`new FixedTablePolicyEngine(sources)` 接受带固定 hash 的策略表数组，复制来源，避免调用方随后改写输入影响引擎。受信目录负责 accepted/许可/来源证据；构造器拒绝 `synthetic-test`，同时检查规则、重复节点/组合和基本结构。支持的当前执行域为无 ante、无抽水、chipEV 原生 HU 翻前；六人上下文及翻后分布查询明确返回 unavailable，不调用旧策略。
+
+- `range(context, {allowApproximateDepth, allowActionTemplate?})`：按完整公开翻前路径逐组合乘入动作概率，按当前公共牌阻断，拒绝缺行、零联合兼容到达和所访问的低质量节点。返回结构兼容产品 `HeroReferenceRange`。近邻深度、双方起始不等及主动尺寸模板均明确标近似；超出所有参考深度域不套模板。全下与普通加注在任何金额匹配之前分流，非全下不能借同数字命中浅表全下。
+- `distribution(context, ownCards, legal?)`：只接受双方对称且精确深度、精确完整路径及当前 actor 节点。返回 `status/source/actions/reason?`，每项 action 使用当前真实整数筹码，frequency 保留浮点，可选 EV 按当前 BB 口径。金额使用 BigInt 验证单位等价和整除，不四舍五入。传入 legal 时整套表菜单必须合法；不删动作、不限幅、不重新解释动作种类。未传 legal 仅供离线对照；实时消费者必须传规则引擎生成的合法菜单。
+- `decide(context, ownCards, unitRandom, legal?)`：使用完整浮点累积分布和 `[0,1)` 独立随机值，返回完整同源 actions、selectedAction 和所选 frequency；不使用花色 hash 或最大概率动作代替混频。随机算法及预算监督由上层正式协议拥有。
+- `compare(context, ownCards, actualAction)`：精确同源动作对照。菜单外返回 uncovered，frequency/gap 未知；只有完整有限行动 EV 才计算有限的 `maxEV-chosenEV`。频率低不产生错误标签，频率不是 EV。
+
+`context.sourceHash?` 冻结来源；指定的 hash 缺失或深度不匹配时不换其它表。公开 context 不包含私牌或未来牌，只有 distribution/decide/compare 单独接收自己的两张牌。额外注入的非合同私有字段不被读取。range 输出 path 使用表单位，actions 执行输出使用当前实际单位，两者不可混用。
+
+`PolicyRegistry.register(engine)` 注册并在空目录时初始化 active；`get(id?)` 默认返回 active；`use(id)` 全局切换。`replace(engine)` 仅替换已注册同 ID 实例，保留 active 选择。目录自身提供 range/distribution/decide/compare 委托，消费者应每次经此委托或 get 查询，不能捕获旧引擎实例后期待切换生效。
+
+## 实际验证
+
+Windows Node v24.18.0，复用产品已有 tsx/TypeScript，无依赖安装。下面限定测试 11/11 通过，无 skip；严格类型检查通过。
+
+```powershell
+node --import file:///E:/poker/poker_coach/node_modules/tsx/dist/loader.mjs --test tests/policy_core/fixed-table.test.ts
+node E:/poker/poker_coach/node_modules/typescript/bin/tsc --strict --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --skipLibCheck --noEmit --types node --typeRoots E:/poker/poker_coach/node_modules/@types policy_core/index.ts tests/policy_core/fixed-table.test.ts
+```
+
+覆盖：浮点采样及边界/零概率；范围与分布逐组合一致；公共牌阻断；低频等 EV、有限 EV 差及缺失/非有限 EV；菜单外动作未知；当前 BB 可逆映射与非法菜单拒绝；近邻/不等深度仅展示；域外拒绝；主动模板与全下数字碰撞；缺行/低质量/零到达/六人拒绝；真实牌/未来牌隔离；来源复制/冻结；全局替换及同 ID 目录刷新。
+
+测试数据为手写、标注的 solver-export 结构算术 fixture，只验证协议和数学，不是实际 Solver 导出或产品来源资格证据。此交付不包含数据求解、真实表策略质量、Bot 对战、强度实验、性能承诺或产品 UI/MCP 集成结论。产品按提交 SHA 固定集成后另验；旧策略未改变，未扩大旧 pytest/数值实验。
