@@ -1,6 +1,6 @@
 # Riverline Bot
 
-独立Bot开发仓库，HU策略基线为v2.2.2 final-r9。HU历史独立工程回归381通过、2项明确跳过；行动价值、整体强度和GTO未证明。[当前状态](docs/STATUS.md)
+换环境先读[2026-12-04接续入口](docs/HANDOFF-2026-12-04.md)。main已汇总HU参考0.1→0.5、河牌保护及SNG适配，五文件策略核心仍为v2.2.2 final-r9；整体强度和GTO未认证。下一版按产品N01合同后实施HU/SNG和六人升级。[当前状态](docs/STATUS.md)
 
 总产品：[poker_coach](https://github.com/tyRant-yun/poker_coach)；真实求解：[riverline-solver](https://github.com/tyRant-yun/riverline-solver)。本仓库保持私有，原创策略未自动指定开源许可证。
 
