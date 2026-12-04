@@ -70,3 +70,26 @@ def test_adapter_rejects_missing_starting_stacks_leaks_and_forged_ledger(tmp_pat
     leaked["opponentCards"] = ["Kh", "Kd"]
     results = run(tmp_path, [missing, legacy_extra, forged, leaked])
     assert all(not result["ok"] for result in results)
+
+
+def test_sng_variable_blinds_and_unequal_stacks_use_actual_ledger(tmp_path):
+    session = str(uuid4())
+    requests = []
+    for i, bb in enumerate([100, 150, 200, 400]):
+        sent = request(100)
+        sent.update(sessionId=session, handIndex=i * 10 + 1,
+                    smallBlind=bb // 2, bigBlind=bb, startingStacks=[13000, 7000],
+                    stacks=[13000 - bb, 7000 - bb // 2], bets=[bb, bb // 2], pot=bb + bb // 2,
+                    legal=[{"kind": "fold"}, {"kind": "call", "amount": bb // 2},
+                           {"kind": "raise", "min": 2 * bb, "max": 7000}])
+        requests.append(sent)
+    for sent, result in zip(requests, run(tmp_path, requests), strict=True):
+        assert result["ok"], result
+        assert result["reply"]["fallback"] is None, result
+        action = result["reply"]["action"]
+        assert action["kind"] in {a["kind"] for a in sent["legal"]}
+        if action["kind"] == "raise":
+            assert 2 * sent["bigBlind"] <= action["amount"] <= 7000
+    bad = request(100)
+    bad['smallBlind'] = 75
+    assert not run(tmp_path / 'bad', [bad])[0]['ok']
