@@ -14,6 +14,8 @@ export type PolicyContext = {
   board: string[];
   path: PolicyAction[];
   sourceHash?: string;
+  /** Hash of the complete current public ledger/history, never private or future cards. */
+  postflopStateHash?: string;
 };
 export type Context = PolicyContext;
 export type PolicyRow = { frequencies: number[]; actionEvBb?: number[] };
@@ -42,11 +44,20 @@ export type PolicyPack = {
 };
 export type PolicySource = { hash: string; pack: PolicyPack };
 export type SourceIdentity = { hash: string; name: string; depthBb: number };
+export type PolicyModelEvidence = {
+  scope: "given-range-discrete-tree";
+  model: string;
+  inputHash: string;
+  solutionHash: string;
+  exploitabilityBb: number;
+  targetExploitabilityBb: number;
+};
 export type RangeOptions = {
   allowApproximateDepth: boolean;
   allowActionTemplate?: boolean;
 };
 export type RangeResult = {
+  model?: PolicyModelEvidence;
   status: "available" | "unavailable";
   weights?: Record<string, number>;
   actualDepthBb?: number;
@@ -70,6 +81,7 @@ export type ActionFrequency = {
   evBb?: number;
 };
 export type DistributionResult = {
+  model?: PolicyModelEvidence;
   status: "available" | "unavailable";
   source?: SourceIdentity;
   actions?: ActionFrequency[];
@@ -80,6 +92,7 @@ export type DecisionResult = DistributionResult & {
   frequency?: number;
 };
 export type ComparisonResult = {
+  model?: PolicyModelEvidence;
   status: "available" | "unavailable" | "uncovered";
   source?: SourceIdentity;
   actions?: ActionFrequency[];
@@ -171,13 +184,13 @@ function qualified(n: PolicyNode) {
   if (n.validation && n.validation.status !== "qualified")
     throw Error("quality-insufficient public node");
 }
-function rowAt(n: PolicyNode, c: string) {
+function rowAt(n: PolicyNode, c: string, tolerance = 1e-9) {
   const row = n.rows[c];
   if (!row) throw Error("missing-row; never infer zero frequency");
   if (
     row.frequencies.length !== n.actions.length ||
     row.frequencies.some((p) => !Number.isFinite(p) || p < 0 || p > 1) ||
-    Math.abs(row.frequencies.reduce((a, b) => a + b, 0) - 1) > 1e-9
+    Math.abs(row.frequencies.reduce((a, b) => a + b, 0) - 1) > tolerance
   )
     throw Error("invalid executable distribution");
   return row;
@@ -231,10 +244,67 @@ function normalize(s: PolicySource): PolicySource {
   return source;
 }
 
-export class FixedTablePolicyEngine implements PolicyEngine {
+abstract class DistributionPolicyEngine implements PolicyEngine {
+  abstract readonly id: string;
+  abstract range(c: PolicyContext, options: RangeOptions): RangeResult;
+  abstract distribution(
+    c: PolicyContext,
+    ownCards: readonly string[],
+    legal?: readonly LegalAction[],
+  ): DistributionResult;
+  decide(
+    c: PolicyContext,
+    cards: readonly string[],
+    unitRandom: number,
+    legal?: readonly LegalAction[],
+  ): DecisionResult {
+    if (!Number.isFinite(unitRandom) || unitRandom < 0 || unitRandom >= 1)
+      return { status: "unavailable", reason: "random must be in [0,1)" };
+    const d = this.distribution(c, cards, legal);
+    if (d.status !== "available") return d;
+    const target = unitRandom * d.actions!.reduce((s, a) => s + a.frequency, 0);
+    let mass = 0;
+    for (const a of d.actions!) {
+      mass += a.frequency;
+      if (target < mass)
+        return {
+          ...d,
+          selectedAction: { ...a.action },
+          frequency: a.frequency,
+        };
+    }
+    return { status: "unavailable", reason: "empty executable distribution" };
+  }
+  compare(
+    c: PolicyContext,
+    cards: readonly string[],
+    actual: PolicyAction,
+  ): ComparisonResult {
+    const d = this.distribution(c, cards);
+    if (d.status !== "available") return d;
+    const chosen = d.actions!.find((a) => same(a.action, actual));
+    if (!chosen)
+      return {
+        ...d,
+        status: "uncovered",
+        reason: "actual action not in exact reference menu",
+      };
+    const r: ComparisonResult = { ...d, frequency: chosen.frequency };
+    if (d.actions!.every((a) => Number.isFinite(a.evBb))) {
+      r.chosenEvBb = chosen.evBb!;
+      r.bestEvBb = Math.max(...d.actions!.map((a) => a.evBb!));
+      const gap = r.bestEvBb - r.chosenEvBb;
+      if (Number.isFinite(gap)) r.gapBb = gap;
+    }
+    return r;
+  }
+}
+
+export class FixedTablePolicyEngine extends DistributionPolicyEngine {
   readonly id = "fixed-table/1";
   private readonly sources: PolicySource[];
   constructor(sources: readonly PolicySource[]) {
+    super();
     this.sources = sources.map(normalize);
   }
   private select(c: PolicyContext, approximate: boolean) {
@@ -456,51 +526,236 @@ export class FixedTablePolicyEngine implements PolicyEngine {
       return { status: "unavailable", reason: (e as Error).message };
     }
   }
-  decide(
-    c: PolicyContext,
-    cards: readonly string[],
-    unitRandom: number,
-    legal?: readonly LegalAction[],
-  ): DecisionResult {
-    if (!Number.isFinite(unitRandom) || unitRandom < 0 || unitRandom >= 1)
-      return { status: "unavailable", reason: "random must be in [0,1)" };
-    const d = this.distribution(c, cards, legal);
-    if (d.status !== "available") return d;
-    const target = unitRandom * d.actions!.reduce((s, a) => s + a.frequency, 0);
-    let mass = 0;
-    for (const a of d.actions!) {
-      mass += a.frequency;
-      if (target < mass)
-        return {
-          ...d,
-          selectedAction: { ...a.action },
-          frequency: a.frequency,
-        };
-    }
-    return { status: "unavailable", reason: "empty executable distribution" };
+}
+
+export type NativePolicySnapshot = {
+  context: PolicyContext;
+  source: SourceIdentity;
+  inputHash: string;
+  solutionHash: string;
+  scope: "given-range-discrete-tree";
+  model: string;
+  quality: {
+    stopReason: string;
+    exploitabilityBb: number;
+    targetExploitabilityBb: number;
+  };
+  actions: PolicyAction[];
+  // Current own reach factors, not per-hand strategy argmax or posterior mass.
+  ranges: [Record<string, number>, Record<string, number>];
+  rows: Record<string, PolicyRow>;
+};
+const publicIdentity = (c: PolicyContext) =>
+  JSON.stringify([
+    c.players,
+    c.position,
+    c.startingStacks,
+    c.smallBlind,
+    c.bigBlind,
+    c.board,
+    key(c.path),
+    c.sourceHash ?? null,
+    c.postflopStateHash,
+  ]);
+const publicContext = (c: PolicyContext): PolicyContext => ({
+  players: c.players,
+  position: c.position,
+  startingStacks: [...c.startingStacks],
+  smallBlind: c.smallBlind,
+  bigBlind: c.bigBlind,
+  board: [...c.board],
+  path: c.path.map((a) => ({
+    position: a.position,
+    kind: a.kind,
+    ...(a.amount === undefined ? {} : { amount: a.amount }),
+  })),
+  ...(c.sourceHash === undefined ? {} : { sourceHash: c.sourceHash }),
+  ...(c.postflopStateHash === undefined
+    ? {}
+    : { postflopStateHash: c.postflopStateHash }),
+});
+const nativeEvidence = (s: NativePolicySnapshot): PolicyModelEvidence => ({
+  scope: s.scope,
+  model: s.model,
+  inputHash: s.inputHash,
+  solutionHash: s.solutionHash,
+  exploitabilityBb: s.quality.exploitabilityBb,
+  targetExploitabilityBb: s.quality.targetExploitabilityBb,
+});
+
+/** Pure consumer of a prepared, independently solved current-public-state node.
+ * The trusted adapter owns native artifacts, full public-state hashing and I/O.
+ * A local tree quality target is never a whole-poker composition certificate.
+ */
+export class NativePolicyEngine extends DistributionPolicyEngine {
+  readonly id = "native-declared-tree/1";
+  constructor(
+    private readonly read: (
+      context: PolicyContext,
+    ) => NativePolicySnapshot | undefined,
+  ) {
+    super();
   }
-  compare(
-    c: PolicyContext,
-    cards: readonly string[],
-    actual: PolicyAction,
-  ): ComparisonResult {
-    const d = this.distribution(c, cards);
-    if (d.status !== "available") return d;
-    const chosen = d.actions!.find((a) => same(a.action, actual));
-    if (!chosen)
-      return {
-        ...d,
-        status: "uncovered",
-        reason: "actual action not in exact reference menu",
-      };
-    const r: ComparisonResult = { ...d, frequency: chosen.frequency };
-    if (d.actions!.every((a) => Number.isFinite(a.evBb))) {
-      r.chosenEvBb = chosen.evBb!;
-      r.bestEvBb = Math.max(...d.actions!.map((a) => a.evBb!));
-      const gap = r.bestEvBb - r.chosenEvBb;
-      if (Number.isFinite(gap)) r.gapBb = gap;
+  private node(c: PolicyContext) {
+    checkContext(c);
+    if (
+      ![3, 4, 5].includes(c.board.length) ||
+      !/^[0-9a-f]{64}$/.test(c.postflopStateHash ?? "")
+    )
+      throw Error("exact current public-state hash required");
+    const raw = this.read(publicContext(c));
+    if (!raw) throw Error("no prepared native policy; no heuristic fallback");
+    const s = structuredClone(raw);
+    if (publicIdentity(s.context) !== publicIdentity(c))
+      throw Error("native public-state binding differs");
+    if (
+      s.scope !== "given-range-discrete-tree" ||
+      !s.model ||
+      !/^[0-9a-f]{64}$/.test(s.inputHash) ||
+      !/^[0-9a-f]{64}$/.test(s.solutionHash) ||
+      s.source.hash !== s.solutionHash ||
+      !s.source.name ||
+      !Number.isFinite(s.source.depthBb) ||
+      s.source.depthBb <= 0
+    )
+      throw Error("native source identity differs");
+    const q = s.quality;
+    if (
+      q.stopReason !== "quality-target" ||
+      !Number.isFinite(q.exploitabilityBb) ||
+      q.exploitabilityBb < 0 ||
+      !Number.isFinite(q.targetExploitabilityBb) ||
+      q.targetExploitabilityBb <= 0 ||
+      q.exploitabilityBb > q.targetExploitabilityBb
+    )
+      throw Error("quality-insufficient native policy");
+    if (
+      !s.actions.length ||
+      s.actions.length > 16 ||
+      new Set(s.actions.map((a) => key([a]))).size !== s.actions.length
+    )
+      throw Error("invalid native action menu");
+    for (const a of s.actions) {
+      checkAction(a);
+      if (a.position !== c.position) throw Error("native actor differs");
     }
-    return r;
+    s.ranges = s.ranges.map((range) => {
+      const normalized: Record<string, number> = {};
+      if (Object.keys(range).length > 1326)
+        throw Error("native range overflow");
+      for (const [h, w] of Object.entries(range)) {
+        const hKey = combo(h);
+        if (
+          hKey in normalized ||
+          !Number.isFinite(w) ||
+          w < 0 ||
+          w > 1 ||
+          (w > 0 && split(hKey).some((card) => c.board.includes(card)))
+        )
+          throw Error("invalid native reach factors");
+        normalized[hKey] = w;
+      }
+      return normalized;
+    }) as NativePolicySnapshot["ranges"];
+    const rows: Record<string, PolicyRow> = {};
+    for (const [h, r] of Object.entries(s.rows)) {
+      const hKey = combo(h);
+      if (hKey in rows) throw Error("duplicate native row");
+      rows[hKey] = r;
+    }
+    s.rows = rows;
+    return s;
+  }
+  range(c: PolicyContext, _options: RangeOptions): RangeResult {
+    const result: RangeResult = {
+      status: "unavailable",
+      approximate: false,
+      adjustments: [],
+      path: structuredClone(c.path),
+    };
+    try {
+      const s = this.node(c),
+        own = s.ranges[role(c.position)],
+        other = s.ranges[1 - role(c.position)];
+      if (
+        !Object.entries(own).some(
+          ([h, w]) =>
+            w > 0 &&
+            Object.entries(other).some(([o, v]) => v > 0 && disjoint(h, o)),
+        )
+      )
+        throw Error("zero joint-compatible reach");
+      return {
+        ...result,
+        status: "available",
+        weights: own,
+        source: s.source,
+        actualDepthBb: Math.min(...c.startingStacks) / c.bigBlind,
+        model: nativeEvidence(s),
+      };
+    } catch (e) {
+      return { ...result, reason: (e as Error).message };
+    }
+  }
+  distribution(
+    c: PolicyContext,
+    ownCards: readonly string[],
+    legal?: readonly LegalAction[],
+  ): DistributionResult {
+    try {
+      const s = this.node(c);
+      if (ownCards.length !== 2) throw Error("exactly two own cards required");
+      const own = combo(ownCards.join(""));
+      if (
+        split(own).some((card) => c.board.includes(card)) ||
+        !(s.ranges[role(c.position)][own] > 0) ||
+        !Object.entries(s.ranges[1 - role(c.position)]).some(
+          ([h, w]) => w > 0 && disjoint(own, h),
+        )
+      )
+        throw Error("own combo zero compatible reach");
+      const row = rowAt(
+        { path: c.path, actor: c.position, actions: s.actions, rows: s.rows },
+        own,
+        1e-5,
+      );
+      if (row.actionEvBb && row.actionEvBb.length !== s.actions.length)
+        throw Error("native action EV dimensions differ");
+      const actions = s.actions.map((action, i) => ({
+        action,
+        frequency: row.frequencies[i],
+        ...(Number.isFinite(row.actionEvBb?.[i])
+          ? { evBb: row.actionEvBb![i] }
+          : {}),
+      }));
+      if (
+        legal &&
+        actions.some(
+          ({ action }) =>
+            !legal.some(
+              (l) =>
+                l.kind === action.kind &&
+                (l.position === undefined || l.position === action.position) &&
+                (action.kind !== "raise" ||
+                  (l.amount !== undefined
+                    ? l.amount === action.amount
+                    : positiveInt(l.min!) &&
+                      positiveInt(l.max!) &&
+                      action.amount! >= l.min! &&
+                      action.amount! <= l.max!)),
+            ),
+        )
+      )
+        throw Error("source menu not legal; no capping or renormalization");
+      return {
+        status: "available",
+        source: s.source,
+        actions,
+        model: nativeEvidence(s),
+      };
+    } catch (e) {
+      return { status: "unavailable", reason: (e as Error).message };
+    }
   }
 }
 
