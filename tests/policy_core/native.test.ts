@@ -151,3 +151,31 @@ test("native callback receives only whitelisted public context; global replaceme
     "unavailable",
   );
 });
+
+test("only the original complete fixed-tree policy may execute an opponent zero-reach path; range and conditional EV stay unknown", () => {
+  const s = snapshot(),
+    c = context();
+  s.ranges[1] = { KcKd: 0 };
+  const engine = new NativePolicyEngine(() => s);
+  assert.equal(engine.distribution(c, ["Qc", "Qd"]).status, "unavailable");
+  s.policyCompleteness = "original-fixed-tree";
+  const policy = engine.distribution(c, ["Qc", "Qd"]);
+  assert.equal(policy.status, "available");
+  assert.equal(policy.actions![1].frequency, 0.666666687);
+  assert(policy.actions!.every((a) => a.evBb === undefined));
+  assert.equal(policy.model!.conditionalEv, "unavailable-zero-opponent-reach");
+  assert.equal(
+    engine.range(c, { allowApproximateDepth: false }).status,
+    "unavailable",
+  );
+  assert.equal(
+    engine.decide(c, ["Qc", "Qd"], 0.8).selectedAction!.kind,
+    "raise",
+  );
+  assert.equal(
+    engine.compare(c, ["Qc", "Qd"], { position: "BB", kind: "check" }).gapBb,
+    undefined,
+  );
+  s.ranges[0].QcQd = 0;
+  assert.equal(engine.distribution(c, ["Qc", "Qd"]).status, "unavailable");
+});

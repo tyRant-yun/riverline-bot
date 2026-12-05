@@ -51,6 +51,7 @@ export type PolicyModelEvidence = {
   solutionHash: string;
   exploitabilityBb: number;
   targetExploitabilityBb: number;
+  conditionalEv?: "unavailable-zero-opponent-reach";
 };
 export type RangeOptions = {
   allowApproximateDepth: boolean;
@@ -529,6 +530,8 @@ export class FixedTablePolicyEngine extends DistributionPolicyEngine {
 }
 
 export type NativePolicySnapshot = {
+  /** Only the unchanged complete strategy from the same solved root/path. */
+  policyCompleteness?: "original-fixed-tree";
   context: PolicyContext;
   source: SourceIdentity;
   inputHash: string;
@@ -708,11 +711,13 @@ export class NativePolicyEngine extends DistributionPolicyEngine {
       const own = combo(ownCards.join(""));
       if (
         split(own).some((card) => c.board.includes(card)) ||
-        !(s.ranges[role(c.position)][own] > 0) ||
-        !Object.entries(s.ranges[1 - role(c.position)]).some(
-          ([h, w]) => w > 0 && disjoint(own, h),
-        )
+        !(s.ranges[role(c.position)][own] > 0)
       )
+        throw Error("own combo zero compatible reach");
+      const compatible = Object.entries(s.ranges[1 - role(c.position)]).some(
+        ([h, w]) => w > 0 && disjoint(own, h),
+      );
+      if (!compatible && s.policyCompleteness !== "original-fixed-tree")
         throw Error("own combo zero compatible reach");
       const row = rowAt(
         { path: c.path, actor: c.position, actions: s.actions, rows: s.rows },
@@ -724,7 +729,7 @@ export class NativePolicyEngine extends DistributionPolicyEngine {
       const actions = s.actions.map((action, i) => ({
         action,
         frequency: row.frequencies[i],
-        ...(Number.isFinite(row.actionEvBb?.[i])
+        ...(compatible && Number.isFinite(row.actionEvBb?.[i])
           ? { evBb: row.actionEvBb![i] }
           : {}),
       }));
@@ -751,7 +756,12 @@ export class NativePolicyEngine extends DistributionPolicyEngine {
         status: "available",
         source: s.source,
         actions,
-        model: nativeEvidence(s),
+        model: {
+          ...nativeEvidence(s),
+          ...(!compatible
+            ? { conditionalEv: "unavailable-zero-opponent-reach" as const }
+            : {}),
+        },
       };
     } catch (e) {
       return { status: "unavailable", reason: (e as Error).message };
