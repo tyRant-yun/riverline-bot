@@ -759,6 +759,35 @@ export class NativePolicyEngine extends DistributionPolicyEngine {
   }
 }
 
+/** Stage routing is centralized. Unprepared postflop decisions stay unavailable;
+ * a public preflop-reference range remains available until a node hash is supplied.
+ */
+export class HeadsUpPolicyEngine extends DistributionPolicyEngine {
+  readonly id = "hu-shared-model/1";
+  constructor(
+    private readonly preflop: () => PolicyEngine,
+    private readonly postflop: () => PolicyEngine,
+  ) {
+    super();
+  }
+  range(c: PolicyContext, o: RangeOptions) {
+    return c.board.length && c.postflopStateHash
+      ? this.postflop().range(c, o)
+      : this.preflop().range(c, o);
+  }
+  distribution(
+    c: PolicyContext,
+    h: readonly string[],
+    l?: readonly LegalAction[],
+  ) {
+    return (c.board.length ? this.postflop() : this.preflop()).distribution(
+      c,
+      h,
+      l,
+    );
+  }
+}
+
 /** Consumers delegate through this port on every call; use() replaces all consumers together. */
 export class PolicyRegistry implements PolicyEngine {
   private engines = new Map<string, PolicyEngine>();
