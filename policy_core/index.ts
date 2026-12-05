@@ -250,7 +250,7 @@ function normalize(s: PolicySource): PolicySource {
   return source;
 }
 
-abstract class DistributionPolicyEngine implements PolicyEngine {
+export abstract class DistributionPolicyEngine implements PolicyEngine {
   abstract readonly id: string;
   abstract range(c: PolicyContext, options: RangeOptions): RangeResult;
   abstract distribution(
