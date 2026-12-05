@@ -54,6 +54,19 @@ test("native provider preserves float reach, shares sampling/comparison and neve
     engine.range(c, { allowApproximateDepth: true }).weights!.QcQd,
     0.5,
   );
+  assert.deepEqual(
+    engine.range(c, { allowApproximateDepth: false, position: "BTN/SB" })
+      .weights,
+    { KcKd: 1 },
+    "opponent reach is read from the same node, without forging a different actor",
+  );
+  assert.equal(
+    engine.range(c, {
+      allowApproximateDepth: false,
+      position: "invalid" as any,
+    }).status,
+    "unavailable",
+  );
   const legal = [
     { kind: "check" },
     { kind: "raise", min: 100, max: 1000 },

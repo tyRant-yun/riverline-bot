@@ -56,6 +56,8 @@ export type PolicyModelEvidence = {
 export type RangeOptions = {
   allowApproximateDepth: boolean;
   allowActionTemplate?: boolean;
+  /** Query either player's reach at the SAME public node; does not change actor. */
+  position?: Position;
 };
 export type RangeResult = {
   model?: PolicyModelEvidence;
@@ -137,7 +139,10 @@ function mapAmount(a: number, tableBb: number, currentBb: number) {
   if (!positiveInt(value)) throw Error("unsafe action unit mapping");
   return value;
 }
-const role = (p: Position) => (p === "BB" ? 0 : 1);
+const role = (p: Position) => {
+  if (p !== "BB" && p !== "BTN/SB") throw Error("invalid range position");
+  return p === "BB" ? 0 : 1;
+};
 const key = (path: PolicyAction[]) =>
   JSON.stringify(path.map((a) => [a.position, a.kind, a.amount ?? null]));
 const same = (a: PolicyAction, b: PolicyAction) => key([a]) === key([b]);
@@ -442,7 +447,9 @@ export class FixedTablePolicyEngine extends DistributionPolicyEngine {
       );
       if (!positive[0].some(([a]) => positive[1].some(([b]) => disjoint(a, b))))
         throw Error("zero joint-compatible reach");
-      r.weights = Object.fromEntries(positive[role(c.position)]);
+      r.weights = Object.fromEntries(
+        positive[role(options.position ?? c.position)],
+      );
       r.status = "available";
     } catch (e) {
       r.reason = (e as Error).message;
@@ -669,7 +676,7 @@ export class NativePolicyEngine extends DistributionPolicyEngine {
     s.rows = rows;
     return s;
   }
-  range(c: PolicyContext, _options: RangeOptions): RangeResult {
+  range(c: PolicyContext, options: RangeOptions): RangeResult {
     const result: RangeResult = {
       status: "unavailable",
       approximate: false,
@@ -678,8 +685,8 @@ export class NativePolicyEngine extends DistributionPolicyEngine {
     };
     try {
       const s = this.node(c),
-        own = s.ranges[role(c.position)],
-        other = s.ranges[1 - role(c.position)];
+        own = s.ranges[role(options.position ?? c.position)],
+        other = s.ranges[1 - role(options.position ?? c.position)];
       if (
         !Object.entries(own).some(
           ([h, w]) =>
