@@ -1,6 +1,6 @@
 # 策略库与 Bot 开发约定
 
-换环境先读[接续入口](docs/HANDOFF-2026-12-04.md)，再查[状态](docs/STATUS.md)、[队列](docs/DEVELOPMENT.md)、[职责](docs/REPOSITORY-RESPONSIBILITIES.md)和[来源](provenance/baseline.json)。历史文档/研究收据只作追溯，不是当前任务或强度证明。
+换环境先读[接续入口](docs/HANDOFF.md)，再查[状态](docs/STATUS.md)、[队列](docs/DEVELOPMENT.md)、[职责](docs/REPOSITORY-RESPONSIBILITIES.md)和[来源](provenance/baseline.json)。历史文档/研究收据只作追溯，不是当前任务或强度证明。
 
 本仓扩为策略数据与 Bot 源仓，拥有翻前表、预制策略包目录/版本及通用读取入口，也拥有 Bot 策略/适配。研究可独立消费策略库，不要求启动 Bot，不受 Bot 整体强度门阻挡；数据本身的来源、规则、范围、路径与质量仍须明确。集中目录/通用数据读取的扩展尚待实现，不将职责声明冒充已有完整服务。
 
