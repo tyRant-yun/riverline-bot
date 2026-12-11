@@ -1,6 +1,6 @@
 # HU reference 0.4 有效筹码观察修复验收
 
-实现提交 ec8ed0de50dd759b45ac35887b35167ce6f6a232，独立分支 codex/hu-effective-reference-20261203，工作树 E:/riverline-bot-worktrees/hu-sng-reference-20261203。仅新增 hu_cfr_effective 与专属测试；原0.1/0.2/0.3模块、发行包、冻结五文件均保留，产品共享文件由主负责人独占。
+实现提交：`ec8ed0de50dd759b45ac35887b35167ce6f6a232`。新增 `hu_cfr_effective` 模块及其测试，保留旧提供者、发行包和冻结核心。
 
 ## 根因与行为
 
@@ -14,11 +14,11 @@
 
 环境：既有 Windows / Python3.14.3 / chipzen-bot0.4.0；没有安装、外部平台或重型对局/求解。
 
-命令：E:/riverline-bot/.venv/Scripts/python.exe -B -m pytest tests/test_hu_cfr_effective.py tests/test_hu_cfr_sng.py tests/test_hu_cfr_reference.py tests/test_hu_cfr_guard.py tests/test_hu_strength_b3_experiment.py tests/test_hu_reference_pilot.py -q -p no:cacheprovider => 94 passed in 10.42s。包含42个0.4专属测试：双座位、翻前/翻后、BB100/600、AKs/AKo/72、原始价与已cap call、剩余0.5BB/1BB、原公开记录不可变、价格/深度/ledger与等价局面同值、范围真实小数及同路径概率、完整公开前缀/信息隔离。此前小门39 passed in4.42s、42 passed in4.68s，不把多次统计加总为更多独立测试。
+命令：python -B -m pytest tests/test_hu_cfr_effective.py tests/test_hu_cfr_sng.py tests/test_hu_cfr_reference.py tests/test_hu_cfr_guard.py tests/test_hu_strength_b3_experiment.py tests/test_hu_reference_pilot.py -q -p no:cacheprovider => 94 passed in 10.42s。包含42个0.4专属测试：双座位、翻前/翻后、BB100/600、AKs/AKo/72、原始价与已cap call、剩余0.5BB/1BB、原公开记录不可变、价格/深度/ledger与等价局面同值、范围真实小数及同路径概率、完整公开前缀/信息隔离。此前小门39 passed in4.42s、42 passed in4.68s，不把多次统计加总为更多独立测试。
 
-真实两包构建：hu_cfr_effective.build.build(originalB1Path, originalManifestSha, NEW_OUTPUT)，固定原B1两个独立场景。输出目录 E:/poker_coach/.data/reference-candidates/hu-effective-bot-v04-20261203；bundles.json列绝对path/SHA。
+真实两包构建：hu_cfr_effective.build.build(originalB1Path, originalManifestSha, NEW_OUTPUT)，固定原B1两个独立场景。两包各由 manifest 固定身份与字节摘要。
 
-真实worker/故障命令：E:/riverline-bot/.venv/Scripts/python.exe -B E:/poker_coach/.data/reference-candidates/hu-effective-bot-v04-20261203/verify-light.py => passed，18条聚合检查，4.51秒。light-worker-receipt.json保留实际结果：每包双座位×翻前/翻后×BB100/600共8组超额和等价的成对worker决定，共两包16组；原宣告保留、ledger consistent、有效价格/可争夺pot正确且无coreFallback。每包6类父层故障（迟到、崩溃、错source、非法动作、过期身份、不完整proof）拒绝并关闭污染进程；核心损坏包拒绝；两真实worker的source-prefix、根call小数（old1326/new1322组合）、完整前缀actual bot-ranges与同worker probabilities抽样一致、applySeats不套Hero、已知执行故障unavailable、私密/答案/未来字段拒绝后合法query恢复均通过。原0.3根因双座位现场复现另在实现前执行，不冒充固定新版结果。script/receipt是本地可追溯证据，不提交源仓，也不重复覆盖封存运行。
+独立 worker / 故障验证（外部脚本未随源仓分发）： passed，18条聚合检查，4.51秒。light-worker-receipt.json保留实际结果：每包双座位×翻前/翻后×BB100/600共8组超额和等价的成对worker决定，共两包16组；原宣告保留、ledger consistent、有效价格/可争夺pot正确且无coreFallback。每包6类父层故障（迟到、崩溃、错source、非法动作、过期身份、不完整proof）拒绝并关闭污染进程；核心损坏包拒绝；两真实worker的source-prefix、根call小数（old1326/new1322组合）、完整前缀actual bot-ranges与同worker probabilities抽样一致、applySeats不套Hero、已知执行故障unavailable、私密/答案/未来字段拒绝后合法query恢复均通过。原0.3根因双座位现场复现另在实现前执行，不冒充固定新版结果。script/receipt是本地可追溯证据，不提交源仓，也不重复覆盖封存运行。
 
 初始总筹码仅1BB的BB座位已由盲注all-in，不能再产生需要call的Bot决定；产品应单列自动进程门。本轮覆盖remaining1BB及remaining0.5BB，未把无决策的终态伪造为合法请求。
 
@@ -28,6 +28,4 @@
 
 old-limp manifest d61f7e907004e22ea63185611c017c75f384c172d0aeac883846d12e7437db93；new-no-rake manifest e3261603010a26546b28f4d5be1f0d42ffe873f65cb6fe09eb7b9f8b2b86525d。两包均strengthVerified=false。精确50/100+[10000,10000]才使用原翻前蓝图，其他深度/动态盲注明确冻结核心切换。B3保护不扩展规则门。source-prefix仍是原100BB蓝图来源范围，不能假称动态筹码覆盖。
 
-主负责人负责产品provider注册、真正rollout选择0.4概率接口、UI/MCP、恢复权限与范围图权重消费，不应绕回legacy raw/core路径。查询允许大快照，但只用独立手后有界读取器，不扩大实时64KiB帧。没有0.4全覆盖时延/资源/整场强度门，本轮证据是正确性/工程门，不宣称整体实力提高或通用SNG/GTO。
-
-提交前审阅暂存与git diff --check/git diff --cached --check均通过。原冻结核心、0.3模块与原支持模块的版本差异检查无改动；没有推送、部署、安装、平台对局或提交私人数据。
+产品复盘应调用 0.4 的概率接口，而非旧核心路径。大快照只走独立的手后有界读取器；实时帧仍为 64 KiB。上述正确性测试不证明全覆盖时延、资源消耗、对战强度或通用 SNG/GTO。

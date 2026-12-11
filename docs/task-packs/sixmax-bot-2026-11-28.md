@@ -1,25 +1,25 @@
-# 六人 Bot：设计、实现准备与分阶段验收
+# 六人 Bot：策略边界、实现与工程验证
 
 日期：2026-11-28。状态：**S01 源仓实现与工程验收完成；产品集成门待执行，策略质量/强度未验证**。
 
-后续状态：[Solver与公开实现对照](sixmax-validation-2026-11-28.md)已检出S01局部策略质量失败；整体六人强度仍未验证。本包保留原工程交付收据，不将其升级成策略质量通过。
+[独立局部策略验证](sixmax-validation-2026-11-28.md)检出 S01 局部策略质量失败；整局强度仍未验证。
 
-本包唯一收据在文末。范围为 6 人起手、100BB、盲注 50/100、无 ante、无抽水现金桌。先完善 HU 四深度，再按本包扩展六人；不阻塞 HU 队列，也不改 HU 策略。设计准备完成后，用户授权执行至本轮验收；已在 `codex/sixmax-s01` 实施 Bot 源仓 S01。产品、Solver、运行数据保持只读，未安装、提交、推送、部署、参赛或启动大规模计算。产品选项/UI/共享合同由集成任务统一处理，源仓验收通过不代替产品验收。
+研究范围：六人起手、100 BB、盲注 50/100、无 ante、无抽水现金桌。六人参考实现与 HU 策略独立；源仓工程验证不代表桌面产品集成通过。
 
 ## 1. 基线与已核验边界
 
-| 对象 | 本机事实 | 依据与限制 |
+| 对象 | 历史基线 | 依据与限制 |
 | --- | --- | --- |
-| 产品 | `E:\poker\poker_coach`，HEAD `491a8ba8def0a9ac2587cafc58311c4f388dabfe` | 执行规范提交 `8b9b985` 在当前历史；开始时工作区干净 |
-| Bot | `E:\poker\riverline-bot`，HEAD `9cb792c5b61933142821540e8caa03329fe23a90` | 开始时工作区干净；本包不改变策略版本 |
-| Solver | `E:\poker\riverline-solver`，HEAD `2080e4864ff4e69fd1b22e77a505bfa70189b49f` | 开始时工作区干净；本轮不扩多人引擎 |
-| 固定来源 | 产品锁定上述 Bot/Solver 提交，71 文件与源仓及快照 SHA-256 一致 | [组件锁](../../../poker_coach/components.lock.json)，本轮命令见收据 |
+| 产品 | `491a8ba8def0a9ac2587cafc58311c4f388dabfe` | 当时的组件锁与观察合同 |
+| Bot | `9cb792c5b61933142821540e8caa03329fe23a90` | S01 开发前基线 |
+| Solver | `2080e4864ff4e69fd1b22e77a505bfa70189b49f` | 不含通用多人求解 |
+| 固定来源 | 71 个文件的 SHA-256 与对应源仓提交及快照一致 | 证据来自历史产品组件检查 |
 | HU | 完整 `v2.2.2-final-r9` 核心与适配器，HU 支持 100/50/30/20BB 输入 | [来源](../../provenance/baseline.json)、[适配器](../../adapters/riverline/worker.py)、[深度测试](../../tests/test_riverline_adapter_depth.py)；适配不等于四深度质量已验证 |
-| 规则 | PokerKit **0.7.8** 支持 2/6 人整手，整数筹码、raise-to、短码全下、边池与返还 | [规则进程](../../../poker_coach/engines/rules/helper.py)、[整手测试](../../../poker_coach/tests/game/whole-hand.test.ts)；本轮定向测试通过 |
-| 基础对手 | `baseline-heuristic/1` 对 2/6 人可用 | [baseline.ts](../../../poker_coach/runtime/bots/baseline.ts)：仅私牌点数/对子/同花、价格和固定噪声；未使用公共牌面或位置决定强度，不能称六人范围策略 |
-| 当前 Bot 边界 | 请求 schema 接受 6 人，实际 HU worker、registry、建桌与座位恢复均拒绝六人 HU | [观察合同](../../../poker_coach/contracts/bot.ts)、[registry](../../../poker_coach/runtime/bots/registry.ts)、[seating](../../../poker_coach/runtime/game/seating.ts)、[service](../../../poker_coach/runtime/game/service.ts) |
+| 规则 | PokerKit **0.7.8** 支持 2/6 人整手、整数筹码、raise-to、短码全下、边池与返还 | 历史定向整手与座位测试通过 |
+| 基础对手 | 历史产品的 `baseline-heuristic/1` 可运行于 2/6 人 | 只用私牌类别、价格和固定噪声，没有利用公共牌面或位置确定强度 |
+| 历史 Bot 边界 | 请求 schema 接受六人输入，但 HU worker、注册、建桌及座位恢复不允许把 HU provider 用于六人局 | 不是现行产品功能承诺 |
 
-已验证：当前上述源码结构、组件指纹、两项规则/座位测试。合理推断：可复用公开观察、规则权威、父进程隔离的架构；新 provider 的正确性仍须重测。未知：六人参考范围质量、局部 EV、真实对手分布、整体强度及最终所需样本量。没有将历史 HU 的 pytest 统计算成本轮测试，也没有寻找或接纳外部六人图表。
+历史验证覆盖组件指纹及规则和座位行为。公开观察、规则引擎和父进程管理可以复用，但新 provider 仍需单独验证。六人参考范围质量、局部 EV、真实对手分布、整体强度及所需样本量均未由这些工程测试确认。
 
 ### 可复用与不可复用
 
@@ -74,7 +74,7 @@ coverage[] = {nodeFamily, positionPairs, sizes, stackDomain, supported, fallback
 
 ## 3. 观察与运行合同草案
 
-沿用 `riverline-bot/2` 的请求字段，S01 不添加任何私有字段；产品共享 schema 的回复来源需由集成负责人扩展。`/1` 继续保持原 HU 100BB 语义；六人 provider 拒绝 `/1`、原生HU、非六个10000起始筹码。自100BB演化出的不同当前筹码是正常输入。
+沿用 `riverline-bot/2` 的请求字段，S01 不添加任何私有字段；产品回复 schema 需声明六人 provider 的来源。`/1` 继续保持原 HU 100BB 语义；六人 provider 拒绝 `/1`、原生HU、非六个10000起始筹码。自100BB演化出的不同当前筹码是正常输入。
 
 | 合同项 | 六人要求 |
 | --- | --- |
@@ -93,27 +93,25 @@ coverage[] = {nodeFamily, positionPairs, sizes, stackDomain, supported, fallback
 
 合法化只处理已声明的尺寸：目标≤max、目标≥min才raise；目标过大可截到max并记录 `size_capped`，目标低于min不能静默提高风险，返回节点定义的call/check/fold或安全回退。没有raise菜单绝不raise。父层最后独立验证，迟到、崩溃、错误策略输出都执行 `legal-safe/1`；其优先序为 check、fold、call、首项（若只有raise取min）。
 
-## 4. 小增量与所有权
+## 4. 分阶段验证
 
-成本为单人有效开发日的规划估计，含本地验证，不是实测工时/token承诺；发现新数据/合同问题重新估算。默认单Agent；没有指定并行写共享文件或启动子Agent。每包一份收据，通过即冻结，非阻断增强入下一包。
-
-| 包 | 可见行为与策略边界 | 依赖/合同 | 文件负责人及交付 | 主完成门 | 估计成本 |
-| --- | --- | --- | --- | --- | --- |
-| S01 最小闭环 | 可选择独立六人候选并完成一手；六位置RFI+窄值牌应对+牌型翻后；unsupported明确回退 | HU主线发布顺序；本节v2合同由产品负责人冻结；数据v0原创；不需多人Solver | Bot负责人：新 `sixmax_bot/**`、`adapters/riverline_sixmax/**`、`scripts/package-sixmax.py`、新测试；集成负责人独占产品清单见§6 | 源仓工程门；产品一次六位置整手/恢复/故障门；0非法/泄露、无六人调用HU；强度未验证 | Bot 2–4日；产品集成1–2日，合计3–6日 |
-| S02 常见翻前 | 按位置/价格的对open、原开池对3bet、防守与显式cold-call，提高表覆盖 | S01；每个节点的表和来源/许可/覆盖先验收，不等外部求解器自动提供真值 | Bot负责人：数据v1、preflop、context、新fixtures/表审计；产品不改观察 | 位置对/离树尺寸/阻断/已投入门；169/1326展开与覆盖矩阵；局部行为证据，不宣称EV | 3–6日；新数据取得/授权时间未知另计 |
-| S03 复杂翻前 | 4bet/5bet、all-in、limp/iso、squeeze/cold4bet；多人未行动与底池资格正确 | S02；联合范围/后续动作假设、多人结算oracle；数据v2 | Bot负责人：context、pot layers、preflop、离线oracle/fixtures；Solver只提需求不改 | 短all-in/reopen、多人全下/返还、多人冷跟、未知分支；局部Q仅固定模型下报告 | 4–7日；数据/模型覆盖另有风险 |
-| S04 翻后价值 | 单加注HU留存与3+多人底池的条件范围、有界联合rollout；随后扩3bet池 | S03；独立评估/结算、joint fold模型、可复现抽样/时限 | Bot负责人：新 `ranges.py/joint_model.py/rollout.py`、postflop、lab六人评估；不接在线Solver | 小模型穷举oracle、采样区间/稳定性、板面/side-pot/期限；模型局部Q与实战分开 | 5–10日；可替代高质量模型取得时间未知 |
-| S05 整体评估 | 给出对冻结对手池的收益和不确定性，决定是否扩大发行 | 固定S01或后续候选与独立对手版本；预算和最小收益门预注册 | Bot负责人：新 `lab/sixmax/**`、不可变评估摘要/来源；产品只消费已接纳版本 | 配对牌序、六位置轮转、多seed/多阵容、区间与下行；样本不足判未决 | 工程2–4日；计算量先pilot测方差再定，不自动启动 |
+| 阶段 | 可见行为与策略边界 | 依赖 / 合同 | 验证边界 |
+| --- | --- | --- | --- |
+| S01 最小闭环 | 可选择独立六人候选并完成一手；六位置RFI+窄值牌应对+牌型翻后；unsupported明确回退 | 固定请求与回复合同；数据v0原创；不需多人Solver | 源仓工程门；产品一次六位置整手/恢复/故障门；0非法/泄露、无六人调用HU；强度未验证 |
+| S02 常见翻前 | 按位置/价格的对open、原开池对3bet、防守与显式cold-call，提高表覆盖 | S01；每个节点的表和来源/许可/覆盖先验收，不等外部求解器自动提供真值 | 位置对/离树尺寸/阻断/已投入门；169/1326展开与覆盖矩阵；局部行为证据，不宣称EV |
+| S03 复杂翻前 | 4bet/5bet、all-in、limp/iso、squeeze/cold4bet；多人未行动与底池资格正确 | S02；联合范围/后续动作假设、多人结算oracle；数据v2 | 短all-in/reopen、多人全下/返还、多人冷跟、未知分支；局部Q仅固定模型下报告 |
+| S04 翻后价值 | 单加注HU留存与3+多人底池的条件范围、有界联合rollout；随后扩3bet池 | S03；独立评估/结算、joint fold模型、可复现抽样/时限 | 小模型穷举oracle、采样区间/稳定性、板面/side-pot/期限；模型局部Q与实战分开 |
+| S05 整体评估 | 给出对冻结对手池的收益和不确定性，决定是否扩大发行 | 固定S01或后续候选与独立对手版本；预算和最小收益门预注册 | 配对牌序、六位置轮转、多seed/多阵容、区间与下行；样本不足判未决 |
 
 S02/S03 表的固定情景测试属于行为验证；只有引入可检验的后续行动与结算模型后，才开展局部行动价值门。不能把覆盖百分比或合法性变好写成策略更强。
 
-## 5. S01 可直接编码的工作卡
+## 5. 六人参考实现
 
 ### 文件与内部接口
 
-下列工作卡入口现已实现；`submission/hu_bot/**`、`adapters/riverline/**`、原始来源和发行标签未改。范围/接口为源仓发行候选，产品入口仍待§6集成。
+以下入口实现了 S01 的源仓参考路径；产品集成边界见 §6。
 
-| 待新增入口 | 责任/接口 |
+| 实现入口 | 职责与接口 |
 | --- | --- |
 | `sixmax_bot/__init__.py` | 独立版本 `0.1.0`；不导入HU |
 | `sixmax_bot/contracts.py` | `validate_request(raw)->SixmaxObservation`，冻结dataclass；严格白名单、整数、六维度、起始设置与当前账本 |
@@ -169,12 +167,12 @@ S01 翻后：区分总存活与仍能下注人数；无有筹码对手可争的�
 | 翻后 | 3人pot、单挑留存、强牌小注/小价call、面对raise回退；paired board空牌check/fold；river board straight所有人共享不得价值下注；有all-in且无可争边池不下注 |
 | 观察隔离 | 多加deck/holes/对手牌/未来牌/答案/历史私有字段全部拒绝；改变未发送私牌和未来牌、保持同一可见前缀与seed，动作相同；不将不同playerId的私牌留入全局状态 |
 | 帧/身份/期限 | handshake source与包hash错误拒绝；过期身份/sequence、重复迟到帧、崩溃、静默、坏JSON、超大行、策略异常均显式legal-safe；超时后旧进程回包不能影响下一请求；预算与计时允许环境裕量，正常300ms预算不得进入父层超时 |
-| 用户闭环（集成负责人） | 六人100BB选新provider，固定Hero六位置+轮转完成整手，0非法动作、0泄露、非所有动作均为父层fallback；检查requested/executed；下一手身份稳定、重启/备份导入可恢复，缺包/坏hash明确不可用；HU四深度旧入口不变 |
+| 产品整手与恢复 | 六人100BB选新provider，固定Hero六位置+轮转完成整手，0非法动作、0泄露、非所有动作均为父层fallback；检查requested/executed；下一手身份稳定、重启/备份导入可恢复，缺包/坏hash明确不可用；HU四深度旧入口不变 |
 
 已实现的源仓复核命令：
 
 ```powershell
-# 工作目录 E:\poker\riverline-bot；使用已存在环境，不触发安装
+# 在 Bot 仓库根目录运行；开发依赖需事先准备。
 .\.venv\Scripts\python.exe -m pytest -q --import-mode=importlib tests/test_sixmax_contract.py tests/test_sixmax_context.py tests/test_sixmax_policy.py tests/test_sixmax_worker.py
 .\.venv\Scripts\python.exe scripts/package-sixmax.py
 .\.venv\Scripts\python.exe -m pytest -q tests/test_riverline_adapter_depth.py
@@ -182,17 +180,17 @@ S01 翻后：区分总存活与仍能下注人数；无有筹码对手可争的�
 
 首版清单已固定在 `adapters/riverline_sixmax/source.json`；首次生成使用 `scripts/package-sixmax.py --refresh-source`，之后默认打包只校验、不自动更新指纹。未来代码变化需新版本/允许指纹及对应验收，不以刷新清单替代验证。现有目标包只可原样复核；不同包不覆盖已有目录。实时worker只依赖Python标准库；工程oracle另外需要现有产品PokerKit环境，缺失即失败，不自动安装。
 
-冻结实现后集成负责人执行一次受影响产品门：新六人tests、现有Bot边界、seating/whole-hand/multidepth与typecheck、组件检查、一个UI/MCP选Bot整手旅程；新增测试文件与命令写入S01实际收据。没有实现变化不重复跑全部Solver或大树。S01通过只允许描述“独立六人参考候选工程可用”；局部EV/整体强度状态仍为未验证。
+产品集成需另验六人整手、现有 Bot 边界、座位及深度、类型、组件指纹和 UI/MCP 用户路径。源仓通过只证明六人参考候选的工程行为，不证明局部 EV 或整体强度。
 
-## 6. 产品集成精确清单（本轮只读，由集成任务统一处理）
+## 6. 产品集成合同
 
 1. `contracts/bot.ts`：保持 `/1`、`/2` 请求原义；reply source加新ID，父层按requested provider核对source，禁止仅把枚举放宽后信任错来源。新增六人golden与拒绝字段fixture；设置/ledger语义双方一致。
 2. `runtime/bots/registry.ts`：新增独立六人包目录/来源manifest、provider与worker；可抽一个通用有界JSONL transport，但保留HU兼容。catalog列 `tableSizes:[6]`、100BB/无抽水/无ante、参考等级/强度未证；包不可用不能悄悄替换基础对手。避免当前 `botCatalog()[1]` 的下标耦合扩散。
 3. `runtime/game/service.ts`：建桌许可由catalog桌型/深度能力检查；当前“六人只能baseline”与HU专属报错需精确替换；维持六人100BB门。`bots()`沿用physical观察、自有牌、300ms和规则actor映回；持久化requested/executed/fallback，导入备份路径复核新ID与真实replay，不放宽旧验证。
 4. `src/modules/play/seating.ts`、`runtime/game/seating.ts`：botIdSchema增加新ID；恢复校验的六人baseline硬编码改为明确新provider许可；不可移除canonical ring、Hero身份和稳定playerIds门。只有新增对手画像时才讨论公开对手ID合同。
 5. `src/modules/play/PlayPage.tsx`：catalog筛选已有框架可复用；检查切桌型时的选项重置、底部候选说明与手内来源文案（当前多处只区分HU/基础对手）；新ID要显示“六人参考候选，强度未验证”，无包显示不可用。共享域类型/其他消费点先rg新旧ID再改。
-6. 新独立安装/打包入口与manifest：优先本机Bot源仓制品；不重用HU来源ZIP/hash或SDK安装流程，不覆盖 `.data/bots/hu-v2.2.2-m1`；安装/依赖外部状态仍遵循用户后续授权。本次没有执行安装。
-7. `components.lock.json`、产品快照/安装脚本：Bot源码完成验证并由集成负责人提交后才固定**真实提交**与逐文件hash，包含新包代码、数据/来源与适配器白名单；Bot仓文档新增会使HEAD改变，旧产品锁保持原提交仍合理，不为文档单独升级产品快照。运行components check时区分产品固定旧版本与源仓新HEAD。
+6. 新候选使用独立包和 manifest，不复用 HU 来源 ZIP、哈希或 SDK 安装流程，也不覆盖现有 HU 包。
+7. 产品组件锁固定通过验证的源码提交与逐文件哈希，覆盖新包、数据来源和适配器白名单。仅修改文档不要求刷新现有运行快照。
 8. 测试：新 `tests/game/sixmax-bot.test.ts`/golden、现有bot/seating/whole-hand/multidepth、UI候选入口与MCP同业务服务。手牌导入含私有replay数据仍遵循当前权限，不传给worker；六人Bot上线不使六人Solver/教学答案自动可用。
 
 ## 7. 三类验收互不替代
@@ -201,31 +199,29 @@ S01 翻后：区分总存活与仍能下注人数；无有筹码对手可争的�
 - **局部行动价值**：冻结完整公共节点、各玩家联合条件范围、后续策略模型、可争底池与EV原点，在小模型穷举/独立结算oracle下比较所有合法候选。共同随机数比较差值，报告标准误/区间及模型敏感性；候选胜在特定模型不外推六人均衡。最差模型下行与未覆盖项一起报告。
 - **整体强度**：离线冻结对手池（基础对手、独立风格基线、若有许可的独立强对手），候选只替换一个固定席位，其余五对手保持阵容；再轮换候选六位置。每个seed用同一预生成牌序/按钮计划配对旧版与候选，合法发牌顺序保持；相同行动分歧会影响runout，仍保留牌序配对。至少5个独立seed用于pilot估方差，不当作足够样本门。
 - 以完整“牌序块×六位置轮转”为聚类单位计算配对bb/100差，区组bootstrap或预注册的cluster区间；不能把同牌序/六次轮转/同桌五个Bot动作算独立样本。按位置、对手阵容、2/3/4+人底池、fallback率和最差seed分别报告。自我对弈只能做稳定性/回归，不是独立强度证明。
-- 冻结主指标/对手集合/样本预算/最小实际收益阈值再正式跑，不边看结果边延长并宣布显著。晋级要求主配对差95%区间下界超过预注册阈值，且工程门与下行约束通过；区间跨0或预算不足则“强度未决”。先测pilot方差再决定成本，无自动大型跑分授权。
+- 冻结主指标/对手集合/样本预算/最小实际收益阈值再正式跑，不边看结果边延长并宣布显著。晋级要求主配对差95%区间下界超过预注册阈值，且工程门与下行约束通过；区间跨0或预算不足则“强度未决”。先测pilot方差再决定成本。
 
-## 8. 本轮验收收据与未决项
+## 8. 工程实测与未验证范围
 
-本轮已实现独立 `sixmax-reference/0.1` 源码、原创建表、JSONL worker、源仓父层边界与不可覆盖打包；本地制品为 `build/sixmax-core/`，策略等级 `experimental-hand-authored`，`strengthVerified=false`。分支 `codex/sixmax-s01`，基于 `9cb792c5`，工作区diff交付，未提交。设计阶段文档改动已保留；产品/Solver代码、组件锁、HU五文件与旧发行未改。这里的“源仓通过”仅指以下实际工程门。
+S01 实现独立 `sixmax-reference/0.1`、原创参考表、JSONL worker、父进程边界和不可覆盖打包；生成路径为 `build/sixmax-core/`。策略标记为 `experimental-hand-authored`、`strengthVerified=false`。
 
 | 实际检查 | 版本/环境 | 结果 |
 | --- | --- | --- |
-| 三仓 `git status --short` / `git rev-parse HEAD` | §1三个提交，PowerShell，本机原仓 | 起始干净，提交与产品锁匹配 |
-| `node scripts/components-check.mjs --bot=../riverline-bot --solver=../riverline-solver` | 工作目录 `E:\poker\poker_coach`，Node v24.18.0，无新增环境开关 | 71 pinned files通过，两个源仓HEAD匹配锁 |
+| `node scripts/components-check.mjs --bot=../riverline-bot --solver=../riverline-solver` | 历史产品仓库根目录，Node v24.18.0 | 71 pinned files通过，两个源仓HEAD匹配锁 |
 | `node --import tsx --test --test-name-pattern="PokerKit: deterministic\|seat mapping:" tests/game/whole-hand.test.ts tests/game/seating.test.ts` | 同工作目录/版本；已有 `.venv-rules`、PokerKit0.7.8；测试名正则使用单个 `|`（此表为Markdown转义） | **2 passed, 0 failed**；六人短all-in不重开、主池/边池/返还与守恒、全位置映射/轮转；不是整套产品验收 |
-| 文档本地链接/既有归档hash/冻结五文件SHA-256/命令入口存在/`git diff --check` | Bot文档修改后，既有 `.venv` Python运行只读校验；README/本包/STATUS/DEVELOPMENT逐链接检查，按两个manifest逐字节hash；新文件另查行尾空白 | **27个本地链接、5个核心hash、6份归档hash、22个新增文本文件LF/行尾与既有命令路径通过**；跟踪差异检查通过；产品/Solver工作区仍干净 |
 | 六人四文件pytest：上节命令，另加 `-s` 输出工程摘要 | Bot源仓；Python3.13.14、pytest9.0.2，已有Treys与产品PokerKit0.7.8；最终LF制品manifest生成后执行 | **76 passed，7.16秒**；含900手独立Treys牌型排序对照、169/1326展开、所有按钮物理位置、公开账本、短all-in、通用规则边池/返还、坏包/字节码拒绝、异常/迟到/阻塞stdin隔离；不证明策略EV |
 | `scripts/package-sixmax.py --refresh-source` | 新候选首次清单与 `build/sixmax-core/`，无pip安装 | 10个包文件、3个适配器文件固定；校验后打包通过。测试另验证坏包不执行、原目录不被覆盖与同包可重复复核 |
-| `python -m ruff check`（仅新增六人包/适配器/脚本/lab/四测试文件） | 既有Bot `.venv`，仓库原规则 | 通过；首次发现lambda赋值/脚本bootstrap导入位置6项，已修正后通过 |
+| `python -m ruff check`（仅新增六人包/适配器/脚本/lab/四测试文件） | 既有Bot `.venv`，仓库原规则 | 通过 |
 | `python -m pytest -q --import-mode=importlib tests/test_riverline_adapter_depth.py` | 未改HU适配器与五核心文件，既有SDK环境 | **2 passed，0.52秒**；100/50/30/20BB与v1语义、缺起始筹码/泄漏/伪账本拒绝 |
 | 产品定向Bot边界/真实HU消费者/座位映射测试 | `node --import tsx --test --test-name-pattern="Bot boundary:\|fixed HU Python consumer\|Bot observation\|seat mapping:" tests/game/bot.test.ts tests/game/seating.test.ts`（管道符为Markdown转义） | **3 passed**；新增六人request也经真实产品schema接受，现有reply schema仍拒绝新source，明确记录产品集成尚未完成 |
 | 36手合成整手工程闭环 | 6个按钮物理位置×6个Hero位置，固定seed0..35；Hero被动、其余5席六人候选；每步以真实PokerKit重放 | **283次provider决策，0父层故障保底、0策略异常/本地超时、0非法动作；36手终局均筹码守恒**。81次显式未覆盖回退：limped53、multiway13、vs_open12、vs_reraise3；其余202次正常参考行为。不是强度对局 |
-| 行动价值、强度、大规模跑分、产品新provider UI/MCP/备份恢复 | 不在本轮源仓闭环内；产品修改权保留给集成任务 | **未执行/未验证**；不得宣称完整S01产品门通过、六人已可在产品选择或策略更强 |
+| 行动价值、强度、产品 UI/MCP 及恢复 | 未在源仓工程验证中执行 | **未验证**。不据此宣称产品已支持六人候选或策略更强。 |
 
-收尾发现并修正：Windows默认文本换行会在Git归一化后改变JSON的字节指纹；生成器/打包器现在显式写LF，包测试逐文件校验。早期本轮构建可恢复地保留在忽略目录 `build/sixmax-core-pre-lf/`，未覆盖其他数据；最终包为 `build/sixmax-core/`。最终manifest SHA-256为 `8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb`，参考表语义内容hash为 `3ff4e0553e5c415365e8444d79f4c0fb828b4a3287ba55853a2c7d482fdd0ba1`。新增文本已实查LF，冻结HU的原始CRLF字节仍保留。上述生成器/制品变化后重跑六人76项与Ruff，未重复跑未失效的HU/产品回归。
+Windows 的换行转换会改变 JSON 字节指纹。生成器和打包器明确写入 LF，包测试逐文件校验；冻结 HU 工件保留原始 CRLF 字节。最终 manifest SHA-256 为 `8f2ff1c520d2bfabe000708d0a17fb0eef01f25245a3a00b89181d3c38f3cacb`，参考表语义哈希为 `3ff4e0553e5c415365e8444d79f4c0fb828b4a3287ba55853a2c7d482fdd0ba1`。修正后重跑六人 76 项测试及 Ruff，均通过。
 
-待解决问题不阻塞本轮源仓交付，仍阻断完整产品发行/质量结论：
+结果仍受以下证据边界约束：
 
-1. **产品集成**：§6共享合同、注册/选项、固定提交/快照与新provider整手/恢复/UI/MCP门待集成负责人完成。本轮已用真实schema证明请求兼容、回复source仍需扩展，源仓父层client不是产品provider。HU五文件与原发行不需改变。
+1. **产品集成**：历史产品 schema 接受新请求，但回复不接受新来源。源仓父层客户端不是桌面 provider；整手、恢复和 UI/MCP 仍需按 §6 验证。
 2. **参考质量**：S01原创种子仅工程闭环；S02/S03可靠六人范围尚无已接纳数据。外部数据的可得性、价格/尺寸/节点覆盖、许可与数值证据未知；原创建模也必须注明假设与未验证质量。
 3. **多人模型**：联合弃牌/条件范围与多人可争底池的可检验模型需S03/S04交付；产品当前HU Solver不能直接生成六人策略。
 4. **强度/资源**：对手池与晋级阈值、pilot方差、正式样本预算待S05冻结；当前无六人整体强度结论，不以少量胜率、HU历史或自我对弈替代。
